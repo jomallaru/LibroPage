@@ -1,0 +1,4329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="LectorFlow: biblioteca personal con lectura rápida RSVP tipo karaoke, visor editorial paginado y soporte nativo para PDF, EPUB, TXT y Markdown." />
+  <title>LectorFlow — Lectura Rápida Karaoke y Biblioteca Personal</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C84B31'/%3E%3Cpath d='M16 10.5A7.5 7.5 0 0010 8.5c-1.2 0-2.3.2-3 .6v12.5c.8-.4 1.9-.6 3-.6 2.1 0 4 .8 6 2 2-1.2 3.9-2 6-2 1.1 0 2.2.2 3 .6V9.1c-.7-.4-1.8-.6-3-.6a7.5 7.5 0 00-6 2zm0 0V23' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    /* =========================================================================
+       DESIGN SYSTEM — Editorial Literary Aesthetic (Zero External Dependencies)
+       ========================================================================= */
+    :root {
+      --bg-page: #F6F3EE;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EFECE6;
+      --bg-paper: #FBF8F3;
+      --bg-stage: #F4F0E8;
+      --bg-header: rgba(255, 255, 255, 0.88);
+
+      --border-subtle: #E5E0D8;
+      --border-strong: #D0C9BE;
+
+      --text-primary: #181A1F;
+      --text-secondary: #4D5360;
+      --text-muted: #767C89;
+
+      --accent: #C84B31;
+      --accent-hover: #AE3C24;
+      --accent-soft: rgba(200, 75, 49, 0.11);
+      --accent-ink: #FFFFFF;
+
+      --orp: #D63928;
+      --success: #1D7A58;
+      --success-soft: rgba(29, 122, 88, 0.12);
+      --warning: #B4690E;
+      --warning-soft: rgba(180, 105, 14, 0.12);
+      --danger: #C53030;
+      --danger-soft: rgba(197, 48, 48, 0.11);
+      --info: #2B59C3;
+      --info-soft: rgba(43, 89, 195, 0.11);
+
+      --shadow-sm: 0 1px 2px rgba(24, 26, 31, 0.05);
+      --shadow-md: 0 8px 24px -6px rgba(24, 26, 31, 0.08), 0 2px 6px rgba(24, 26, 31, 0.04);
+      --shadow-lg: 0 20px 44px -12px rgba(24, 26, 31, 0.12), 0 4px 12px rgba(24, 26, 31, 0.05);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --radius-xl: 24px;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, Cambria, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --reader-font-size: 1.125rem;
+      --karaoke-font-size: clamp(2.1rem, 6vw, 3.85rem);
+    }
+
+    html.dark {
+      --bg-page: #111317;
+      --bg-surface: #181B21;
+      --bg-subtle: #22262F;
+      --bg-paper: #1B1E25;
+      --bg-stage: #0E1014;
+      --bg-header: rgba(24, 27, 33, 0.88);
+
+      --border-subtle: #2A2F3A;
+      --border-strong: #3B4252;
+
+      --text-primary: #F2F0EC;
+      --text-secondary: #B4BAC6;
+      --text-muted: #7F8796;
+
+      --accent: #E06046;
+      --accent-hover: #EB725A;
+      --accent-soft: rgba(224, 96, 70, 0.16);
+      --accent-ink: #FFFFFF;
+
+      --orp: #FF5B47;
+      --success: #34B382;
+      --success-soft: rgba(52, 179, 130, 0.15);
+      --warning: #E5A03E;
+      --warning-soft: rgba(229, 160, 62, 0.15);
+      --danger: #F06464;
+      --danger-soft: rgba(240, 100, 100, 0.15);
+      --info: #6B9BFF;
+      --info-soft: rgba(107, 155, 255, 0.15);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 10px 28px -6px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.55);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.55;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); border: 0;
+    }
+
+    /* =========================================================================
+       LAYOUT & HEADER
+       ========================================================================= */
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-header);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(200, 75, 49, 0.25);
+      transition: transform 0.18s ease;
+    }
+
+    .brand:hover .brand-icon {
+      transform: translateY(-1px) scale(1.03);
+    }
+
+    .brand-title {
+      display: block;
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .nav-btn.is-active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 2px 8px rgba(200, 75, 49, 0.25);
+    }
+
+    .nav-btn.is-active .badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: #fff;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      background: transparent;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.solid {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .icon-btn.solid:hover {
+      background: var(--border-subtle);
+    }
+
+    main.main-content {
+      flex: 1;
+      padding-top: 32px;
+      padding-bottom: 48px;
+    }
+
+    .view {
+      animation: fadeUp 0.22s ease-out;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================================
+       BUTTONS & FORM ELEMENTS
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      box-shadow: 0 3px 10px rgba(200, 75, 49, 0.22);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--border-subtle);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      border-radius: 10px;
+    }
+
+    .btn-lg {
+      padding: 13px 26px;
+      font-size: 0.95rem;
+      border-radius: 14px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 110px;
+      line-height: 1.55;
+    }
+
+    /* =========================================================================
+       VISTA 1: HOME / UPLOAD
+       ========================================================================= */
+    .home-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .continue-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .continue-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .continue-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .continue-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .continue-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .continue-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 6px 8px 0;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.8rem, 4.2vw, 2.55rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      color: var(--text-primary);
+    }
+
+    .hero p {
+      margin: 0 auto;
+      max-width: 560px;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+    }
+
+    .upload-card {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .file-input-global {
+      position: fixed;
+      top: -120px;
+      left: -120px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    .drop-zone {
+      display: block;
+      position: relative;
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 36px 20px;
+      text-align: center;
+      background: var(--bg-paper);
+      cursor: pointer;
+      transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+    }
+
+    .drop-zone:hover, .drop-zone.is-dragover, .drop-zone:focus-visible {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .drop-zone-inner {
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drop-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 15px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s ease;
+    }
+
+    .drop-zone:hover .drop-icon, .drop-zone.is-dragover .drop-icon {
+      transform: translateY(-2px);
+    }
+
+    .drop-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: var(--text-primary);
+    }
+
+    .drop-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .format-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .format-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .upload-progress {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .upload-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border-strong);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-subtle);
+    }
+
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .live-count {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .form-actions .btn-primary {
+      flex: 1;
+    }
+
+    /* =========================================================================
+       VISTA 2: LIBRARY (MIS LIBROS)
+       ========================================================================= */
+    .lib-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 20px;
+    }
+
+    .lib-header h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .lib-header p {
+      margin: 4px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .lib-header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .lib-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+      max-width: 360px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-box .input {
+      padding-left: 38px;
+      background: var(--bg-surface);
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .filter-pill:hover {
+      color: var(--text-primary);
+    }
+
+    .filter-pill.is-active {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .stats-strip strong {
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+    }
+
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .book-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .book-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-strong);
+    }
+
+    .book-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      letter-spacing: 0.02em;
+    }
+
+    .tag-pdf { background: var(--danger-soft); color: var(--danger); }
+    .tag-epub { background: var(--success-soft); color: var(--success); }
+    .tag-txt { background: var(--info-soft); color: var(--info); }
+    .tag-md { background: var(--warning-soft); color: var(--warning); }
+
+    .book-title {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 1.12rem;
+      font-weight: 700;
+      line-height: 1.32;
+      color: var(--text-primary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .book-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .progress-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 4px;
+    }
+
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .progress-pct {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .progress-pct.done { color: var(--success); }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.35s ease;
+    }
+
+    .progress-fill.done { background: var(--success); }
+
+    .book-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 56px 24px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-xl);
+    }
+
+    .empty-state h3 {
+      margin: 14px 0 6px;
+      font-size: 1.15rem;
+    }
+
+    .empty-state p {
+      margin: 0 auto 20px;
+      max-width: 420px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* =========================================================================
+       VISTA 3: KARAOKE / RSVP READER
+       ========================================================================= */
+    .narrow-wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .view-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .topbar-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    .topbar-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Stage RSVP */
+    .rsvp-card {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .rsvp-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .rsvp-pill {
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .rsvp-stage {
+      position: relative;
+      background: var(--bg-stage);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 46px 20px 32px;
+      min-height: 230px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .rsvp-reticle-top, .rsvp-reticle-bottom {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2px;
+      height: 16px;
+      background: var(--orp);
+      opacity: 0.65;
+      border-radius: 2px;
+    }
+
+    .rsvp-reticle-top { top: 14px; }
+    .rsvp-reticle-bottom { bottom: 64px; }
+
+    /* Horizontal guide hairlines */
+    .rsvp-hairline-top, .rsvp-hairline-bottom {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      height: 1px;
+      background: var(--border-subtle);
+      opacity: 0.75;
+    }
+    .rsvp-hairline-top { top: 30px; }
+    .rsvp-hairline-bottom { bottom: 80px; }
+
+    /* Precision ORP 3-column grid: center pivot letter stays locked at exact center */
+    .orp-word {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: baseline;
+      font-size: var(--karaoke-font-size);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.25;
+      min-height: 1.35em;
+      font-family: var(--font-sans);
+      white-space: pre;
+    }
+
+    .orp-left {
+      text-align: right;
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    .orp-pivot {
+      text-align: center;
+      color: var(--orp);
+    }
+
+    .orp-right {
+      text-align: left;
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    /* Multi-word chunk display */
+    .chunk-word {
+      font-size: clamp(1.7rem, 4.8vw, 3rem);
+      font-weight: 700;
+      text-align: center;
+      color: var(--text-primary);
+      line-height: 1.25;
+      min-height: 1.35em;
+      padding: 0 12px;
+    }
+
+    .rsvp-context {
+      margin-top: 28px;
+      width: 100%;
+      max-width: 620px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-height: 1.4em;
+    }
+
+    .rsvp-context .ctx-current {
+      color: var(--accent);
+      font-weight: 700;
+      margin: 0 5px;
+    }
+
+    /* Scrubber & Range inputs */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .scrubber-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Controls Card */
+    .controls-card {
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .transport-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .speed-section {
+      padding-top: 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .speed-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .speed-label {
+      font-size: 0.875rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .speed-readout {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preset-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: all 0.14s ease;
+    }
+
+    .chip-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .chip-btn.is-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .settings-grid {
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .setting-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .setting-item-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-page);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segmented button {
+      flex: 1;
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.14s ease;
+    }
+
+    .segmented button.is-active {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kbd-hints {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      padding-top: 4px;
+    }
+
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      color: var(--text-primary);
+      margin-right: 3px;
+    }
+
+    /* Focus / Distraction-free mode */
+    body.focus-mode .site-header,
+    body.focus-mode .site-footer,
+    body.focus-mode #karaoke-topbar-normal {
+      display: none !important;
+    }
+
+    body.focus-mode .main-content {
+      padding-top: 20px;
+      padding-bottom: 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    body.focus-mode .narrow-wrap {
+      width: 100%;
+    }
+
+    body.focus-mode .rsvp-stage {
+      min-height: 310px;
+    }
+
+    .focus-exit-bar {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    body.focus-mode .focus-exit-bar {
+      display: flex;
+    }
+
+    /* =========================================================================
+       VISTA 4: FULL BOOK VIEWER (EDITORIAL PAGINATED READER)
+       ========================================================================= */
+    .reader-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+    }
+
+    .tone-dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tone-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border-strong);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .tone-dot:hover { transform: scale(1.1); }
+    .tone-dot.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+    .reader-sheet {
+      background: var(--bg-paper);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      padding: clamp(24px, 5vw, 56px);
+      min-height: 480px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .reader-sheet.tone-white { background: #FFFFFF; color: #181A1F; border-color: #E2E5EB; }
+    .reader-sheet.tone-paper { background: #FBF8F3; color: #22201C; border-color: #E6DFD3; }
+    .reader-sheet.tone-sepia { background: #F3E9D2; color: #362B1D; border-color: #DFCFAF; }
+    .reader-sheet.tone-night { background: #14171D; color: #DCE1EB; border-color: #262C38; }
+
+    .sheet-head, .sheet-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      opacity: 0.62;
+    }
+
+    .sheet-head {
+      padding-bottom: 16px;
+      margin-bottom: 26px;
+      border-bottom: 1px solid currentColor;
+      border-bottom-color: rgba(128, 128, 128, 0.2);
+    }
+
+    .sheet-foot {
+      margin-top: 36px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(128, 128, 128, 0.2);
+    }
+
+    .reader-prose {
+      font-family: var(--font-serif);
+      font-size: var(--reader-font-size);
+      line-height: 1.82;
+      max-width: 65ch;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .reader-para {
+      position: relative;
+      margin: 0 0 1.25em;
+      padding: 6px 10px;
+      margin-left: -10px;
+      margin-right: -10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .reader-para:hover {
+      background: rgba(200, 75, 49, 0.08);
+    }
+
+    .reader-para-hint {
+      display: inline-block;
+      margin-left: 8px;
+      font-family: var(--font-sans);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent);
+      opacity: 0;
+      vertical-align: middle;
+      transition: opacity 0.15s ease;
+    }
+
+    .reader-para:hover .reader-para-hint {
+      opacity: 1;
+    }
+
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .page-jump {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .page-jump .select {
+      width: auto;
+      padding: 7px 12px;
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       FOOTER & TOASTS
+       ========================================================================= */
+    .site-footer {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      padding: 18px 0;
+      margin-top: auto;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 24px;
+      right: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: calc(100vw - 40px);
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: #1C2028;
+      color: #F8FAFC;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      border-left: 4px solid var(--accent);
+      transform: translateY(10px);
+      opacity: 0;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    .toast.is-visible {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.t-success { border-left-color: #34B382; }
+    .toast.t-danger { border-left-color: #F06464; }
+    .toast.t-warning { border-left-color: #E5A03E; }
+
+    .toast-action {
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+
+    .toast-action:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    /* =========================================================================
+       RESPONSIVE ADJUSTMENTS
+       ========================================================================= */
+    @media (max-width: 640px) {
+      .brand-sub { display: none; }
+      .nav-btn span.nav-label { display: none; }
+      .nav-btn { padding: 8px 11px; }
+      .upload-card { padding: 20px; }
+      .continue-banner { flex-direction: column; align-items: stretch; }
+      .continue-actions { justify-content: flex-end; }
+      .rsvp-card, .controls-card { padding: 16px; }
+      .rsvp-stage { padding: 38px 12px 24px; min-height: 195px; }
+      .kbd-hints { display: none; }
+      .pagination-bar { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Input de archivo global (siempre montado y accesible desde cualquier vista) -->
+  <input type="file" id="book-file-input" class="file-input-global" accept=".pdf,.epub,.txt,.md,application/pdf,application/epub+zip,text/plain,text/markdown" multiple aria-label="Seleccionar archivo de libro" />
+
+  <!-- ==================== BARRA SUPERIOR ==================== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <button type="button" class="brand" id="btn-brand-home" aria-label="Ir al inicio de LectorFlow">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">LectorFlow</span>
+          <span class="brand-sub">Lectura Karaoke RSVP &amp; Visor</span>
+        </span>
+      </button>
+
+      <nav class="nav-bar" aria-label="Navegación principal">
+        <button type="button" id="nav-home" class="nav-btn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          <span class="nav-label">Cargar Libro</span>
+        </button>
+
+        <button type="button" id="nav-library" class="nav-btn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+          <span class="nav-label">Mis Libros</span>
+          <span id="library-badge" class="badge">0</span>
+        </button>
+
+        <button type="button" id="btn-theme-toggle" class="icon-btn" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro u oscuro">
+          <svg id="icon-sun" class="hidden" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+          </svg>
+          <svg id="icon-moon" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== NOTIFICACIONES ==================== -->
+  <div id="toast-container" class="toast-stack" role="status" aria-live="polite"></div>
+
+  <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+  <main class="main-content">
+    <div class="container">
+
+      <!-- ==================== VISTA 1: INICIO / CARGAR LIBRO ==================== -->
+      <section id="view-home" class="view">
+        <div class="home-wrap">
+          <!-- Acceso rápido para retomar última lectura -->
+          <div id="continue-reading-banner" class="continue-banner hidden">
+            <div class="continue-meta">
+              <div class="continue-eyebrow">Continuar lectura</div>
+              <div id="continue-title" class="continue-title"></div>
+              <div id="continue-sub" class="continue-sub"></div>
+            </div>
+            <div class="continue-actions">
+              <button type="button" id="btn-continue-karaoke" class="btn btn-primary btn-sm">Leer Karaoke</button>
+              <button type="button" id="btn-continue-reader" class="btn btn-secondary btn-sm">Ver libro</button>
+            </div>
+          </div>
+
+          <div class="hero">
+            <h1>Lee más rápido, con calma y foco total</h1>
+            <p>
+              Importa tus libros en <strong>PDF</strong>, <strong>EPUB</strong>, <strong>TXT</strong> o <strong>Markdown</strong>.
+              Todo se procesa y guarda localmente en tu navegador con seguimiento exacto palabra por palabra.
+            </p>
+          </div>
+
+          <div class="card upload-card">
+            <label for="book-file-input" id="drop-zone" class="drop-zone" tabindex="0">
+              <div class="drop-zone-inner">
+                <div class="drop-icon">
+                  <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m6.75 12l-3-3m0 0l-3 3m3-3v6m-1.5-15H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                  </svg>
+                </div>
+                <div class="drop-title">Haz clic o arrastra tu libro aquí</div>
+                <div class="drop-sub">Extracción nativa 100% local y privada (sin subir archivos a servidores)</div>
+                <div class="format-pills">
+                  <span class="format-pill">.PDF</span>
+                  <span class="format-pill">.EPUB</span>
+                  <span class="format-pill">.TXT</span>
+                  <span class="format-pill">.MD</span>
+                </div>
+                <span class="btn btn-primary btn-sm" style="margin-top:8px;">
+                  <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                  </svg>
+                  Elegir archivo del dispositivo
+                </span>
+              </div>
+            </label>
+
+            <div id="upload-loading" class="upload-progress hidden">
+              <div class="upload-progress-row">
+                <span class="spinner"></span>
+                <span id="upload-status-text">Procesando libro...</span>
+              </div>
+              <div class="progress-track">
+                <div id="upload-progress-bar" class="progress-fill" style="width: 15%"></div>
+              </div>
+            </div>
+
+            <div class="divider">O pega un texto directamente</div>
+
+            <form id="paste-book-form" class="form-grid">
+              <div>
+                <label for="custom-title" class="field-label">Título del libro o artículo</label>
+                <input type="text" id="custom-title" class="input" placeholder="Ej. Apuntes de Historia, Capítulo 1..." />
+              </div>
+              <div>
+                <label for="custom-content" class="field-label">Contenido</label>
+                <textarea id="custom-content" class="textarea" rows="4" placeholder="Pega aquí el texto que deseas leer. Los párrafos se conservarán automáticamente..."></textarea>
+              </div>
+              <div class="form-footer">
+                <span id="paste-live-count" class="live-count">0 palabras · 0 páginas est.</span>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                  </svg>
+                  Guardar en Mis Libros
+                </button>
+                <button type="button" id="btn-load-demo-home" class="btn btn-secondary">
+                  + Libro Demo
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 2: MIS LIBROS ==================== -->
+      <section id="view-library" class="view hidden">
+        <div class="lib-header">
+          <div>
+            <h2>Mis Libros</h2>
+            <p>Tu biblioteca guardada localmente en IndexedDB. El progreso se sincroniza entre Karaoke y Visor.</p>
+          </div>
+          <div class="lib-header-actions">
+            <button type="button" id="btn-export-backup" class="btn btn-ghost btn-sm" title="Exportar biblioteca en JSON">Exportar</button>
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer;" title="Importar respaldo JSON">
+              Importar
+              <input type="file" id="import-backup-input" accept=".json,application/json" class="file-input-global" />
+            </label>
+            <label for="book-file-input" id="btn-lib-new" class="btn btn-primary btn-sm" style="cursor:pointer;">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              Subir Libro
+            </label>
+          </div>
+        </div>
+
+        <div id="library-controls" class="hidden">
+          <div class="lib-toolbar">
+            <div class="search-box">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+              </svg>
+              <input type="search" id="library-search" class="input" placeholder="Buscar por título o formato..." />
+            </div>
+
+            <div class="filter-group" role="tablist" aria-label="Filtrar libros">
+              <button type="button" class="filter-pill is-active" data-filter="all">Todos</button>
+              <button type="button" class="filter-pill" data-filter="reading">En curso</button>
+              <button type="button" class="filter-pill" data-filter="completed">Completados</button>
+            </div>
+          </div>
+
+          <div id="library-stats" class="stats-strip"></div>
+        </div>
+
+        <div id="books-grid" class="books-grid"></div>
+
+        <div id="empty-library" class="empty-state hidden">
+          <svg width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="color: var(--text-muted);">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+          <h3 id="empty-library-title">Tu biblioteca está vacía</h3>
+          <p id="empty-library-desc">Carga un archivo PDF, EPUB, TXT o Markdown desde el inicio, o prueba con el libro de demostración.</p>
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <label for="book-file-input" id="btn-empty-upload" class="btn btn-primary" style="cursor:pointer;">Cargar Libro</label>
+            <button type="button" id="btn-empty-demo" class="btn btn-secondary">Cargar Libro Demo</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 3: MODO KARAOKE / RSVP ==================== -->
+      <section id="view-karaoke" class="view hidden">
+        <div class="narrow-wrap">
+          <!-- Barra mínima solo visible en Modo Enfoque -->
+          <div class="focus-exit-bar">
+            <span id="focus-book-name" style="font-weight:700;"></span>
+            <button type="button" id="btn-exit-focus" class="btn btn-secondary btn-sm">Salir de enfoque (Esc)</button>
+          </div>
+
+          <!-- Cabecera estándar -->
+          <div id="karaoke-topbar-normal" class="view-topbar">
+            <div class="topbar-left">
+              <button type="button" id="btn-karaoke-back" class="icon-btn solid" title="Volver a Mis Libros" aria-label="Volver a Mis Libros">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                </svg>
+              </button>
+              <div style="min-width:0;">
+                <div class="topbar-eyebrow">Lectura Karaoke RSVP</div>
+                <h2 id="karaoke-book-title" class="topbar-title">Título del libro</h2>
+              </div>
+            </div>
+
+            <div class="topbar-actions">
+              <button type="button" id="btn-focus-mode" class="btn btn-ghost btn-sm" title="Modo concentración (F)">Enfoque</button>
+              <button type="button" id="btn-karaoke-popup" class="btn btn-ghost btn-sm" title="Abrir lector karaoke en ventana aparte">Ventana</button>
+              <button type="button" id="btn-karaoke-to-reader" class="btn btn-secondary btn-sm">Ver libro</button>
+            </div>
+          </div>
+
+          <!-- Pantalla Central RSVP con ORP fijo al centro exacto -->
+          <div class="card rsvp-card">
+            <div class="rsvp-status-bar">
+              <span id="karaoke-page-indicator" class="rsvp-pill">Página 1 / 1</span>
+              <span id="karaoke-percent-indicator" style="font-family:var(--font-mono); font-weight:700; color:var(--accent);">0%</span>
+            </div>
+
+            <div id="rsvp-stage" class="rsvp-stage" title="Haz clic para reproducir o pausar (Espacio)">
+              <div class="rsvp-hairline-top" aria-hidden="true"></div>
+              <div id="rsvp-reticle-top" class="rsvp-reticle-top" aria-hidden="true"></div>
+
+              <!-- Modo 1 palabra: 3 columnas para fijar el punto ORP sin saltos horizontales -->
+              <div id="orp-word-grid" class="orp-word" aria-live="off">
+                <span id="orp-left" class="orp-left"></span>
+                <span id="orp-pivot" class="orp-pivot">L</span>
+                <span id="orp-right" class="orp-right">isto</span>
+              </div>
+
+              <!-- Modo 2-3 palabras: bloque centrado -->
+              <div id="chunk-word-box" class="chunk-word hidden"></div>
+
+              <div id="rsvp-reticle-bottom" class="rsvp-reticle-bottom" aria-hidden="true"></div>
+              <div class="rsvp-hairline-bottom" aria-hidden="true"></div>
+
+              <div id="karaoke-context-line" class="rsvp-context">
+                Presiona <strong>Iniciar</strong> o la tecla <strong>Espacio</strong>
+              </div>
+            </div>
+
+            <div>
+              <input type="range" id="karaoke-scrubber" min="0" max="100" value="0" aria-label="Posición de lectura" />
+              <div class="scrubber-meta">
+                <span id="karaoke-word-counter">Palabra 0 / 0</span>
+                <span id="karaoke-time-remaining">Restante: 0 min</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controles de Reproducción, Velocidad y Ergonomía -->
+          <div class="card controls-card">
+            <div class="transport-row">
+              <button type="button" id="btn-karaoke-restart" class="icon-btn solid" title="Reiniciar libro (R)" aria-label="Reiniciar lectura">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                </svg>
+              </button>
+
+              <button type="button" id="btn-step-prev-para" class="btn btn-secondary btn-sm" title="Párrafo anterior">« Párr.</button>
+              <button type="button" id="btn-step-back" class="btn btn-secondary btn-sm" title="Retroceder 15 palabras (←)">-15</button>
+
+              <button type="button" id="btn-play-pause" class="btn btn-primary btn-lg">
+                <svg id="icon-play" width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="icon-pause" class="hidden" width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                <span id="text-play-pause">Iniciar Lectura</span>
+              </button>
+
+              <button type="button" id="btn-step-fwd" class="btn btn-secondary btn-sm" title="Avanzar 15 palabras (→)">+15</button>
+              <button type="button" id="btn-step-next-para" class="btn btn-secondary btn-sm" title="Siguiente párrafo">Párr. »</button>
+            </div>
+
+            <div class="speed-section">
+              <div class="speed-header">
+                <label for="speed-slider" class="speed-label">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--accent);">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                  </svg>
+                  Velocidad de lectura
+                </label>
+                <span id="speed-display" class="speed-readout">280 PPM</span>
+              </div>
+
+              <input type="range" id="speed-slider" min="60" max="1000" step="10" value="280" />
+
+              <div class="presets-row">
+                <span style="font-size:0.76rem; color:var(--text-muted);">Ajustes rápidos:</span>
+                <div class="preset-btns" id="speed-presets">
+                  <button type="button" class="chip-btn" data-wpm="150">150 Suave</button>
+                  <button type="button" class="chip-btn" data-wpm="280">280 Normal</button>
+                  <button type="button" class="chip-btn" data-wpm="400">400 Rápido</button>
+                  <button type="button" class="chip-btn" data-wpm="550">550 Ágil</button>
+                  <button type="button" class="chip-btn" data-wpm="750">750 Turbo</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-grid">
+              <div class="setting-item">
+                <span class="setting-item-label">Palabras por destello</span>
+                <div class="segmented" id="chunk-selector">
+                  <button type="button" data-chunk="1" class="is-active">1 (ORP)</button>
+                  <button type="button" data-chunk="2">2 pal.</button>
+                  <button type="button" data-chunk="3">3 pal.</button>
+                </div>
+              </div>
+
+              <div class="setting-item">
+                <span class="setting-item-label">Pausas de puntuación</span>
+                <div class="segmented" id="smart-pause-selector">
+                  <button type="button" data-smart="1" class="is-active">Natural</button>
+                  <button type="button" data-smart="0">Constante</button>
+                </div>
+              </div>
+
+              <div class="setting-item">
+                <span class="setting-item-label">Línea de contexto</span>
+                <div class="segmented" id="context-selector">
+                  <button type="button" data-ctx="1" class="is-active">Visible</button>
+                  <button type="button" data-ctx="0">Oculta</button>
+                </div>
+              </div>
+
+              <div class="setting-item">
+                <span class="setting-item-label">Tamaño de palabra</span>
+                <div class="segmented" id="karaoke-size-selector">
+                  <button type="button" data-ksize="sm">S</button>
+                  <button type="button" data-ksize="md" class="is-active">M</button>
+                  <button type="button" data-ksize="lg">L</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="kbd-hints">
+              <span><kbd>Espacio</kbd> Reproducir / Pausar</span>
+              <span><kbd>←</kbd><kbd>→</kbd> ±15 palabras</span>
+              <span><kbd>↑</kbd><kbd>↓</kbd> ±20 PPM</span>
+              <span><kbd>F</kbd> Enfoque</span>
+              <span><kbd>R</kbd> Reiniciar</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VISTA 4: VER LIBRO (VISOR EDITORIAL) ==================== -->
+      <section id="view-reader" class="view hidden">
+        <div class="narrow-wrap">
+          <div class="view-topbar">
+            <div class="topbar-left">
+              <button type="button" id="btn-reader-back" class="icon-btn solid" title="Volver a Mis Libros" aria-label="Volver a Mis Libros">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                </svg>
+              </button>
+              <div style="min-width:0;">
+                <div class="topbar-eyebrow" style="color:var(--success);">Visor Editorial</div>
+                <h2 id="reader-book-title" class="topbar-title">Título del libro</h2>
+              </div>
+            </div>
+
+            <div class="topbar-actions">
+              <span id="reader-progress-badge" class="rsvp-pill">0%</span>
+              <button type="button" id="btn-reader-to-karaoke" class="btn btn-primary btn-sm">
+                <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                Leer Karaoke aquí
+              </button>
+            </div>
+          </div>
+
+          <!-- Controles de tipografía y tono de papel -->
+          <div class="reader-tools">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="color:var(--text-muted); font-weight:600;">Letra:</span>
+              <button type="button" id="btn-font-dec" class="btn btn-ghost btn-sm" aria-label="Reducir tamaño de letra">A−</button>
+              <span id="reader-font-label" style="font-family:var(--font-mono); min-width:38px; text-align:center;">18px</span>
+              <button type="button" id="btn-font-inc" class="btn btn-ghost btn-sm" aria-label="Aumentar tamaño de letra">A+</button>
+            </div>
+
+            <div class="tone-dots" aria-label="Tono de papel">
+              <span style="color:var(--text-muted); font-weight:600;">Papel:</span>
+              <button type="button" class="tone-dot is-active" data-tone="paper" style="background:#FBF8F3;" title="Papel cálido"></button>
+              <button type="button" class="tone-dot" data-tone="white" style="background:#FFFFFF;" title="Blanco puro"></button>
+              <button type="button" class="tone-dot" data-tone="sepia" style="background:#F3E9D2;" title="Sepia clásico"></button>
+              <button type="button" class="tone-dot" data-tone="night" style="background:#14171D;" title="Modo noche"></button>
+            </div>
+          </div>
+
+          <!-- Hoja de lectura -->
+          <article id="reader-sheet" class="reader-sheet tone-paper">
+            <div>
+              <div class="sheet-head">
+                <span id="reader-format-tag">TXT</span>
+                <span id="reader-page-header">Página 1 de 1</span>
+              </div>
+              <div id="reader-page-content" class="reader-prose"></div>
+            </div>
+            <div class="sheet-foot">
+              <span>Haz clic en cualquier párrafo para iniciar Karaoke desde ahí</span>
+              <span id="reader-page-footer">1 / 1</span>
+            </div>
+          </article>
+
+          <!-- Paginación -->
+          <div class="pagination-bar">
+            <button type="button" id="btn-prev-page" class="btn btn-secondary">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+              </svg>
+              Anterior
+            </button>
+
+            <div class="page-jump">
+              <label for="reader-page-select">Ir a:</label>
+              <select id="reader-page-select" class="select"></select>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="btn-mark-complete" class="btn btn-success hidden">Completar (100%)</button>
+              <button type="button" id="btn-next-page" class="btn btn-primary">
+                Siguiente
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:var(--text-primary);">
+        <span style="width:8px; height:8px; border-radius:50%; background:var(--accent);"></span>
+        <span>LectorFlow &copy; 2026</span>
+      </div>
+      <span>Procesamiento 100% local · IndexedDB · RSVP ORP de precisión</span>
+    </div>
+  </footer>
+
+  <!-- ==================== LÓGICA PRINCIPAL ==================== -->
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. ALMACENAMIENTO PERSISTENTE (IndexedDB + Migración Legacy localStorage)
+       ========================================================================= */
+    const DB_NAME = 'LectorFlowDB';
+    const DB_VERSION = 1;
+    const STORE_BOOKS = 'books';
+    const LEGACY_STORAGE_KEY = 'lectorflow_books_v1';
+    const PREFS_KEY = 'lectorflow_prefs_v2';
+    const WORDS_PER_PAGE = 260;
+
+    const Storage = {
+      db: null,
+      useMemoryOnly: false,
+
+      async init() {
+        if (!('indexedDB' in window)) {
+          this.useMemoryOnly = true;
+          return;
+        }
+        try {
+          this.db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains(STORE_BOOKS)) {
+                db.createObjectStore(STORE_BOOKS, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (err) {
+          console.warn('IndexedDB no disponible, usando memoria:', err);
+          this.useMemoryOnly = true;
+        }
+      },
+
+      async getAllBooks() {
+        if (this.useMemoryOnly || !this.db) return [];
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction(STORE_BOOKS, 'readonly');
+          const req = tx.objectStore(STORE_BOOKS).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      },
+
+      async putBook(book) {
+        if (this.useMemoryOnly || !this.db) return;
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction(STORE_BOOKS, 'readwrite');
+          tx.objectStore(STORE_BOOKS).put(book);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+
+      async deleteBook(bookId) {
+        if (this.useMemoryOnly || !this.db) return;
+        return new Promise((resolve, reject) => {
+          const tx = this.db.transaction(STORE_BOOKS, 'readwrite');
+          tx.objectStore(STORE_BOOKS).delete(bookId);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+
+      loadPrefs() {
+        try {
+          return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+        } catch {
+          return {};
+        }
+      },
+
+      savePrefs(prefs) {
+        try {
+          localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+
+    /* =========================================================================
+       2. PARSERS NATIVOS (TXT/MD, PDF puro JS con FlateDecode + CMap, EPUB ZIP)
+       ========================================================================= */
+    const DocumentParser = {
+      async inflateBytes(bytes, format = 'deflate') {
+        if (typeof DecompressionStream === 'undefined') {
+          throw new Error('Tu navegador no soporta DecompressionStream para descomprimir este archivo.');
+        }
+        const ds = new DecompressionStream(format);
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const res = new Response(ds.readable);
+        return new Uint8Array(await res.arrayBuffer());
+      },
+
+      /* ---------- TXT & MARKDOWN (UTF-8 con fallback automático Latin-1) ---------- */
+      async parseTextFile(file) {
+        const buf = await file.arrayBuffer();
+        let text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+        // Si aparecen caracteres de reemplazo UTF-8 (), redecodificar como Windows-1252 / Latin-1
+        const replacementCount = (text.match(/\uFFFD/g) || []).length;
+        if (replacementCount > 2) {
+          try {
+            text = new TextDecoder('windows-1252').decode(buf);
+          } catch {
+            text = new TextDecoder('iso-8859-1').decode(buf);
+          }
+        }
+        // Limpiar sintaxis pesada de Markdown conservando párrafos
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (ext === 'md') {
+          text = text
+            .replace(/^#{1,6}\s+/gm, '')
+            .replace(/\*\*(.*?)\*\*/g, '$1')
+            .replace(/__(.*?)__/g, '$1')
+            .replace(/`{1,3}([^`]+)`{1,3}/g, '$1')
+            .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+            .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+        }
+        const pages = paginatePlainText(text);
+        return { format: ext === 'md' ? 'MD' : 'TXT', pages };
+      },
+
+      /* ---------- EPUB NATIVO (ZIP Central Directory + OPF Spine + XHTML) ---------- */
+      async parseEpubFile(file, onProgress) {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const files = await this.unzipEntries(bytes);
+
+        const getTextEntry = (path) => {
+          const entry = files.get(path) || files.get(decodeURIComponent(path));
+          return entry ? new TextDecoder('utf-8').decode(entry) : null;
+        };
+
+        const containerXml = getTextEntry('META-INF/container.xml');
+        if (!containerXml) throw new Error('Archivo EPUB inválido: falta META-INF/container.xml.');
+
+        const domParser = new DOMParser();
+        const containerDoc = domParser.parseFromString(containerXml, 'application/xml');
+        const rootfile = containerDoc.querySelector('rootfile');
+        const opfPath = rootfile ? rootfile.getAttribute('full-path') : null;
+        if (!opfPath) throw new Error('No se encontró el índice OPF dentro del EPUB.');
+
+        const opfDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+        const opfXml = getTextEntry(opfPath);
+        if (!opfXml) throw new Error('No se pudo leer el manifiesto OPF del EPUB.');
+
+        const opfDoc = domParser.parseFromString(opfXml, 'application/xml');
+        const manifest = new Map();
+        opfDoc.querySelectorAll('manifest > item').forEach((item) => {
+          manifest.set(item.getAttribute('id'), item.getAttribute('href'));
+        });
+
+        const spineIds = Array.from(opfDoc.querySelectorAll('spine > itemref'))
+          .map((ref) => ref.getAttribute('idref'))
+          .filter(Boolean);
+
+        const pages = [];
+        const totalChapters = spineIds.length || 1;
+
+        for (let i = 0; i < spineIds.length; i++) {
+          if (onProgress) onProgress(`Extrayendo capítulo ${i + 1} de ${totalChapters}...`, Math.round(((i + 1) / totalChapters) * 100));
+          const href = manifest.get(spineIds[i]);
+          if (!href) continue;
+          const cleanHref = href.split('#')[0];
+          const fullPath = opfDir + cleanHref;
+          const html = getTextEntry(fullPath);
+          if (!html) continue;
+
+          const doc = domParser.parseFromString(html, 'text/html');
+          doc.querySelectorAll('script, style, nav').forEach((el) => el.remove());
+
+          const blocks = Array.from(doc.body ? doc.body.querySelectorAll('h1, h2, h3, h4, p, li, blockquote') : [])
+            .map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim())
+            .filter(Boolean);
+
+          const chapterText = blocks.length > 0
+            ? blocks.join('\n\n')
+            : (doc.body ? doc.body.textContent : '').replace(/\s+/g, ' ').trim();
+
+          if (chapterText.length > 10) {
+            pages.push(...paginatePlainText(chapterText));
+          }
+        }
+
+        if (pages.length === 0) {
+          throw new Error('No se pudo extraer texto legible de este EPUB.');
+        }
+
+        const metaTitle = opfDoc.querySelector('title, dc\\:title');
+        return {
+          format: 'EPUB',
+          titleOverride: metaTitle ? metaTitle.textContent.trim() : null,
+          pages
+        };
+      },
+
+      async unzipEntries(bytes) {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        // Localizar End of Central Directory (0x06054b50)
+        let eocdOffset = -1;
+        const minOffset = Math.max(0, bytes.length - 65557);
+        for (let i = bytes.length - 22; i >= minOffset; i--) {
+          if (view.getUint32(i, true) === 0x06054b50) {
+            eocdOffset = i;
+            break;
+          }
+        }
+        if (eocdOffset === -1) throw new Error('Archivo ZIP/EPUB dañado o no válido.');
+
+        const cdEntries = view.getUint16(eocdOffset + 10, true);
+        let offset = view.getUint32(eocdOffset + 16, true);
+        const result = new Map();
+
+        for (let i = 0; i < cdEntries; i++) {
+          if (view.getUint32(offset, true) !== 0x02014b50) break;
+          const compression = view.getUint16(offset + 10, true);
+          const compSize = view.getUint32(offset + 20, true);
+          const nameLen = view.getUint16(offset + 28, true);
+          const extraLen = view.getUint16(offset + 30, true);
+          const commentLen = view.getUint16(offset + 32, true);
+          const localHeaderOffset = view.getUint32(offset + 42, true);
+
+          const nameBytes = bytes.subarray(offset + 46, offset + 46 + nameLen);
+          const name = new TextDecoder('utf-8').decode(nameBytes);
+          offset += 46 + nameLen + extraLen + commentLen;
+
+          if (name.endsWith('/')) continue;
+
+          const lNameLen = view.getUint16(localHeaderOffset + 26, true);
+          const lExtraLen = view.getUint16(localHeaderOffset + 28, true);
+          const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+          const compData = bytes.subarray(dataStart, dataStart + compSize);
+
+          try {
+            if (compression === 0) {
+              result.set(name, compData);
+            } else if (compression === 8) {
+              const raw = await this.inflateBytes(compData, 'deflate-raw');
+              result.set(name, raw);
+            }
+          } catch {
+            /* omitir archivo binario no textual */
+          }
+        }
+        return result;
+      },
+
+      /* ---------- PDF NATIVO PURO JS (ObjStm + FlateDecode + ToUnicode CMap) ---------- */
+      async parsePdfFile(file, onProgress) {
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        const latin = this.bytesToLatin1(bytes);
+
+        if (!latin.slice(0, 1024).includes('%PDF-')) {
+          throw new Error('El archivo no tiene una cabecera PDF válida.');
+        }
+
+        if (onProgress) onProgress('Indexando estructura del PDF...', 12);
+
+        // 1. Indexar todos los objetos indirectos `N G obj ... endobj`
+        const objects = new Map();
+        const objRegex = /(\d+)\s+(\d+)\s+obj\b/g;
+        let match;
+        while ((match = objRegex.exec(latin)) !== null) {
+          const objNum = parseInt(match[1], 10);
+          const bodyStart = match.index + match[0].length;
+          // Buscar stream o endobj con cuidado para no cortar dentro de un stream binario
+          const endIdx = this.findEndObj(latin, bodyStart);
+          if (endIdx !== -1) {
+            objects.set(objNum, { start: bodyStart, end: endIdx, raw: latin.slice(bodyStart, endIdx) });
+            objRegex.lastIndex = endIdx + 6;
+          }
+        }
+
+        // 2. Desempaquetar Object Streams (/Type /ObjStm) usados en PDF 1.5+
+        const objStmEntries = Array.from(objects.entries()).filter(([, o]) => /\/Type\s*\/ObjStm\b/.test(o.raw));
+        for (const [, obj] of objStmEntries) {
+          try {
+            const streamBytes = await this.extractStreamBytes(obj, bytes);
+            if (!streamBytes) continue;
+            const firstMatch = obj.raw.match(/\/First\s+(\d+)/);
+            const nMatch = obj.raw.match(/\/N\s+(\d+)/);
+            if (!firstMatch || !nMatch) continue;
+            const first = parseInt(firstMatch[1], 10);
+            const n = parseInt(nMatch[1], 10);
+            const decoded = this.bytesToLatin1(streamBytes);
+            const headerNums = decoded.slice(0, first).trim().split(/\s+/).map(Number);
+            for (let i = 0; i < n; i++) {
+              const id = headerNums[i * 2];
+              const relOffset = headerNums[i * 2 + 1];
+              const nextRelOffset = i + 1 < n ? headerNums[(i + 1) * 2 + 1] : decoded.length - first;
+              if (!Number.isNaN(id) && !Number.isNaN(relOffset)) {
+                const subRaw = decoded.slice(first + relOffset, first + nextRelOffset);
+                if (!objects.has(id)) {
+                  objects.set(id, { start: -1, end: -1, raw: subRaw });
+                }
+              }
+            }
+          } catch {
+            /* continuar si un ObjStm falla */
+          }
+        }
+
+        // 3. Resolver lista ordenada de páginas desde el árbol /Pages
+        const pageObjIds = this.collectOrderedPages(objects);
+
+        // Si no se encontró el árbol (PDF mal formado), buscar objetos /Type /Page directamente
+        const finalPageIds = pageObjIds.length > 0
+          ? pageObjIds
+          : Array.from(objects.entries())
+              .filter(([, o]) => /\/Type\s*\/Page\b/.test(o.raw) && !/\/Type\s*\/Pages\b/.test(o.raw))
+              .sort((a, b) => a[0] - b[0])
+              .map(([id]) => id);
+
+        if (finalPageIds.length === 0) {
+          throw new Error('No se encontraron páginas legibles en este PDF (puede estar cifrado).');
+        }
+
+        // Cache de CMaps ToUnicode por objeto de fuente
+        const cmapCache = new Map();
+        const pages = [];
+        let extractedChars = 0;
+
+        for (let i = 0; i < finalPageIds.length; i++) {
+          const pct = Math.min(98, 15 + Math.round(((i + 1) / finalPageIds.length) * 83));
+          if (onProgress) onProgress(`Extrayendo página ${i + 1} de ${finalPageIds.length}...`, pct);
+
+          const pageObj = objects.get(finalPageIds[i]);
+          if (!pageObj) continue;
+
+          // Construir mapa de fuentes (Nombre /F1 -> CMap ToUnicode) para esta página
+          const fontCmaps = await this.buildPageFontCmaps(pageObj, objects, bytes, cmapCache);
+
+          // Obtener IDs de los streams de /Contents
+          const contentIds = this.getPageContentIds(pageObj.raw, objects);
+          let combinedContent = '';
+
+          for (const cid of contentIds) {
+            const cObj = objects.get(cid);
+            if (!cObj) continue;
+            const streamBytes = await this.extractStreamBytes(cObj, bytes);
+            if (streamBytes) {
+              combinedContent += '\n' + this.bytesToLatin1(streamBytes);
+            }
+          }
+
+          const pageText = this.extractTextFromContentStream(combinedContent, fontCmaps);
+          extractedChars += pageText.replace(/\s+/g, '').length;
+          pages.push(pageText || `[Página ${i + 1} sin texto extraíble]`);
+
+          // Ceder el hilo principal cada 8 páginas para mantener la UI fluida
+          if (i % 8 === 7) await new Promise((r) => setTimeout(r, 0));
+        }
+
+        if (extractedChars < 10) {
+          throw new Error('Este PDF parece ser un documento escaneado (solo imágenes) o estar cifrado; no contiene texto seleccionable.');
+        }
+
+        return { format: 'PDF', pages };
+      },
+
+      bytesToLatin1(bytes) {
+        let out = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return out;
+      },
+
+      findEndObj(latin, start) {
+        const streamPos = latin.indexOf('stream', start);
+        const endObjPos = latin.indexOf('endobj', start);
+        if (endObjPos === -1) return -1;
+        if (streamPos !== -1 && streamPos < endObjPos) {
+          const endStreamPos = latin.indexOf('endstream', streamPos + 6);
+          if (endStreamPos !== -1) {
+            const afterEndStream = latin.indexOf('endobj', endStreamPos + 9);
+            return afterEndStream;
+          }
+        }
+        return endObjPos;
+      },
+
+      async extractStreamBytes(obj, allBytes) {
+        if (obj.start < 0) return null;
+        const streamRel = obj.raw.indexOf('stream');
+        const endStreamRel = obj.raw.lastIndexOf('endstream');
+        if (streamRel === -1 || endStreamRel === -1 || endStreamRel <= streamRel) return null;
+
+        let dataStart = obj.start + streamRel + 6;
+        if (allBytes[dataStart] === 0x0d && allBytes[dataStart + 1] === 0x0a) dataStart += 2;
+        else if (allBytes[dataStart] === 0x0a || allBytes[dataStart] === 0x0d) dataStart += 1;
+
+        let dataEnd = obj.start + endStreamRel;
+        while (dataEnd > dataStart && (allBytes[dataEnd - 1] === 0x0a || allBytes[dataEnd - 1] === 0x0d)) {
+          dataEnd--;
+        }
+
+        const slice = allBytes.subarray(dataStart, dataEnd);
+        const dictPart = obj.raw.slice(0, streamRel);
+
+        if (/\/FlateDecode\b/.test(dictPart)) {
+          try {
+            return await this.inflateBytes(slice, 'deflate');
+          } catch {
+            try {
+              // Algunos PDF omiten los 2 bytes de cabecera zlib
+              return await this.inflateBytes(slice.subarray(2), 'deflate-raw');
+            } catch {
+              return null;
+            }
+          }
+        }
+        if (/\/Filter\s*\//.test(dictPart) && !/\/ASCIIHexDecode|\/ASCII85Decode/.test(dictPart)) {
+          return null;
+        }
+        return slice;
+      },
+
+      collectOrderedPages(objects) {
+        // Encontrar /Type /Catalog -> /Pages N 0 R
+        let pagesRootId = null;
+        for (const [, obj] of objects) {
+          if (/\/Type\s*\/Catalog\b/.test(obj.raw)) {
+            const m = obj.raw.match(/\/Pages\s+(\d+)\s+\d+\s+R/);
+            if (m) {
+              pagesRootId = parseInt(m[1], 10);
+              break;
+            }
+          }
+        }
+        if (pagesRootId === null) return [];
+
+        const visited = new Set();
+        const ordered = [];
+
+        const walk = (id) => {
+          if (visited.has(id)) return;
+          visited.add(id);
+          const obj = objects.get(id);
+          if (!obj) return;
+          if (/\/Type\s*\/Pages\b/.test(obj.raw)) {
+            const kidsMatch = obj.raw.match(/\/Kids\s*\[([\s\S]*?)\]/);
+            if (kidsMatch) {
+              const refRegex = /(\d+)\s+\d+\s+R/g;
+              let rm;
+              while ((rm = refRegex.exec(kidsMatch[1])) !== null) {
+                walk(parseInt(rm[1], 10));
+              }
+            }
+          } else if (/\/Type\s*\/Page\b/.test(obj.raw)) {
+            ordered.push(id);
+          }
+        };
+
+        walk(pagesRootId);
+        return ordered;
+      },
+
+      getPageContentIds(pageRaw, objects) {
+        const arrMatch = pageRaw.match(/\/Contents\s*\[([\s\S]*?)\]/);
+        if (arrMatch) {
+          const ids = [];
+          const re = /(\d+)\s+\d+\s+R/g;
+          let m;
+          while ((m = re.exec(arrMatch[1])) !== null) ids.push(parseInt(m[1], 10));
+          return ids;
+        }
+        const singleMatch = pageRaw.match(/\/Contents\s+(\d+)\s+\d+\s+R/);
+        if (singleMatch) {
+          const id = parseInt(singleMatch[1], 10);
+          const target = objects.get(id);
+          if (target && /^\s*\[/.test(target.raw)) {
+            const ids = [];
+            const re = /(\d+)\s+\d+\s+R/g;
+            let m;
+            while ((m = re.exec(target.raw)) !== null) ids.push(parseInt(m[1], 10));
+            return ids;
+          }
+          return [id];
+        }
+        return [];
+      },
+
+      async buildPageFontCmaps(pageObj, objects, bytes, cmapCache) {
+        const map = new Map();
+        // Resolver diccionario /Resources (inline o referencia indirecta)
+        let resRaw = pageObj.raw;
+        const resRef = pageObj.raw.match(/\/Resources\s+(\d+)\s+\d+\s+R/);
+        if (resRef) {
+          const resObj = objects.get(parseInt(resRef[1], 10));
+          if (resObj) resRaw = resObj.raw;
+        }
+
+        let fontDictRaw = '';
+        const fontRef = resRaw.match(/\/Font\s+(\d+)\s+\d+\s+R/);
+        if (fontRef) {
+          const fObj = objects.get(parseInt(fontRef[1], 10));
+          if (fObj) fontDictRaw = fObj.raw;
+        } else {
+          const fontInline = resRaw.match(/\/Font\s*<<([\s\S]*?)>>/);
+          if (fontInline) fontDictRaw = fontInline[1];
+        }
+
+        const fontEntryRegex = /\/([A-Za-z0-9_+.-]+)\s+(\d+)\s+\d+\s+R/g;
+        let fm;
+        while ((fm = fontEntryRegex.exec(fontDictRaw)) !== null) {
+          const fontName = fm[1];
+          const fontObjId = parseInt(fm[2], 10);
+          if (cmapCache.has(fontObjId)) {
+            const cached = cmapCache.get(fontObjId);
+            if (cached) map.set(fontName, cached);
+            continue;
+          }
+          const fontObj = objects.get(fontObjId);
+          let cmap = null;
+          if (fontObj) {
+            const toUni = fontObj.raw.match(/\/ToUnicode\s+(\d+)\s+\d+\s+R/);
+            if (toUni) {
+              const cmapObj = objects.get(parseInt(toUni[1], 10));
+              if (cmapObj) {
+                const cmapBytes = await this.extractStreamBytes(cmapObj, bytes);
+                if (cmapBytes) {
+                  cmap = this.parseToUnicodeCMap(this.bytesToLatin1(cmapBytes));
+                }
+              }
+            }
+          }
+          cmapCache.set(fontObjId, cmap);
+          if (cmap) map.set(fontName, cmap);
+        }
+        return map;
+      },
+
+      parseToUnicodeCMap(cmapText) {
+        const table = new Map();
+        let codeHexLen = 2;
+
+        const hexToStr = (hex) => {
+          let s = '';
+          for (let i = 0; i < hex.length; i += 4) {
+            const cp = parseInt(hex.slice(i, i + 4), 16);
+            if (!Number.isNaN(cp) && cp > 0) s += String.fromCharCode(cp);
+          }
+          return s;
+        };
+
+        // beginbfchar ... endbfchar
+        const bfcharBlocks = cmapText.match(/beginbfchar[\s\S]*?endbfchar/g) || [];
+        for (const block of bfcharBlocks) {
+          const re = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+          let m;
+          while ((m = re.exec(block)) !== null) {
+            codeHexLen = Math.max(codeHexLen, m[1].length);
+            table.set(m[1].toUpperCase(), hexToStr(m[2]));
+          }
+        }
+
+        // beginbfrange ... endbfrange
+        const bfrangeBlocks = cmapText.match(/beginbfrange[\s\S]*?endbfrange/g) || [];
+        for (const block of bfrangeBlocks) {
+          const lineRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]+)>|\[([\s\S]*?)\])/g;
+          let m;
+          while ((m = lineRe.exec(block)) !== null) {
+            const start = parseInt(m[1], 16);
+            const end = parseInt(m[2], 16);
+            const pad = m[1].length;
+            codeHexLen = Math.max(codeHexLen, pad);
+            if (end - start > 4096) continue;
+            if (m[3]) {
+              const dstStart = parseInt(m[3], 16);
+              for (let c = start; c <= end; c++) {
+                const key = c.toString(16).toUpperCase().padStart(pad, '0');
+                table.set(key, String.fromCharCode(dstStart + (c - start)));
+              }
+            } else if (m[4]) {
+              const arrHex = m[4].match(/<([0-9A-Fa-f]+)>/g) || [];
+              for (let i = 0; i < arrHex.length && start + i <= end; i++) {
+                const key = (start + i).toString(16).toUpperCase().padStart(pad, '0');
+                table.set(key, hexToStr(arrHex[i].slice(1, -1)));
+              }
+            }
+          }
+        }
+
+        return table.size > 0 ? { table, codeHexLen } : null;
+      },
+
+      decodePdfLiteral(raw, cmap) {
+        // Manejar escapes PDF (\n, \r, \t, \(, \), \\, \ddd octal)
+        const bytes = [];
+        for (let i = 0; i < raw.length; i++) {
+          const ch = raw[i];
+          if (ch === '\\' && i + 1 < raw.length) {
+            const next = raw[++i];
+            if (next === 'n') bytes.push(10);
+            else if (next === 'r') bytes.push(13);
+            else if (next === 't') bytes.push(9);
+            else if (next === 'b') bytes.push(8);
+            else if (next === 'f') bytes.push(12);
+            else if (next === '\r' || next === '\n') {
+              if (next === '\r' && raw[i + 1] === '\n') i++;
+            } else if (next >= '0' && next <= '7') {
+              let oct = next;
+              if (i + 1 < raw.length && raw[i + 1] >= '0' && raw[i + 1] <= '7') oct += raw[++i];
+              if (i + 1 < raw.length && raw[i + 1] >= '0' && raw[i + 1] <= '7') oct += raw[++i];
+              bytes.push(parseInt(oct, 8) & 0xff);
+            } else {
+              bytes.push(next.charCodeAt(0) & 0xff);
+            }
+          } else {
+            bytes.push(ch.charCodeAt(0) & 0xff);
+          }
+        }
+        return this.decodePdfByteArray(bytes, cmap);
+      },
+
+      decodePdfHex(hex, cmap) {
+        const clean = hex.replace(/\s+/g, '');
+        const padded = clean.length % 2 === 1 ? clean + '0' : clean;
+        const bytes = [];
+        for (let i = 0; i < padded.length; i += 2) {
+          bytes.push(parseInt(padded.slice(i, i + 2), 16));
+        }
+        return this.decodePdfByteArray(bytes, cmap);
+      },
+
+      decodePdfByteArray(bytes, cmap) {
+        if (bytes.length === 0) return '';
+        // UTF-16BE con BOM FEFF
+        if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+          let out = '';
+          for (let i = 2; i + 1 < bytes.length; i += 2) {
+            out += String.fromCharCode((bytes[i] << 8) | bytes[i + 1]);
+          }
+          return out;
+        }
+        // Decodificar usando ToUnicode CMap si está disponible
+        if (cmap) {
+          const step = cmap.codeHexLen >= 4 ? 2 : 1;
+          let out = '';
+          for (let i = 0; i < bytes.length; i += step) {
+            let key = '';
+            for (let j = 0; j < step && i + j < bytes.length; j++) {
+              key += bytes[i + j].toString(16).toUpperCase().padStart(2, '0');
+            }
+            if (cmap.table.has(key)) {
+              out += cmap.table.get(key);
+            } else if (step === 2) {
+              const k1 = bytes[i].toString(16).toUpperCase().padStart(2, '0');
+              out += cmap.table.get(k1) || String.fromCharCode(bytes[i]);
+            } else {
+              out += this.winAnsiChar(bytes[i]);
+            }
+          }
+          return out;
+        }
+        // Fallback WinAnsiEncoding (cubre tildes y eñes en español)
+        let out = '';
+        for (let i = 0; i < bytes.length; i++) {
+          out += this.winAnsiChar(bytes[i]);
+        }
+        return out;
+      },
+
+      winAnsiChar(b) {
+        const win1252 = {
+          0x80: '€', 0x82: '‚', 0x83: 'ƒ', 0x84: '„', 0x85: '…', 0x86: '†', 0x87: '‡',
+          0x88: 'ˆ', 0x89: '‰', 0x8a: 'Š', 0x8b: '‹', 0x8c: 'Œ', 0x8e: 'Ž', 0x91: '‘',
+          0x92: '’', 0x93: '“', 0x94: '”', 0x95: '•', 0x96: '–', 0x97: '—', 0x98: '˜',
+          0x99: '™', 0x9a: 'š', 0x9b: '›', 0x9c: 'œ', 0x9e: 'ž', 0x9f: 'Ÿ'
+        };
+        if (win1252[b]) return win1252[b];
+        if (b >= 32 || b === 9 || b === 10 || b === 13) return String.fromCharCode(b);
+        return '';
+      },
+
+      extractTextFromContentStream(stream, fontCmaps) {
+        if (!stream) return '';
+        const lines = [];
+        let currentLine = '';
+        let currentCmap = null;
+        let lastY = null;
+
+        const flushLine = (forceParaBreak = false) => {
+          const trimmed = currentLine.replace(/[ \t]+/g, ' ').trim();
+          if (trimmed) lines.push(trimmed);
+          if (forceParaBreak && lines.length > 0 && lines[lines.length - 1] !== '') {
+            lines.push('');
+          }
+          currentLine = '';
+        };
+
+        // Procesar bloques BT ... ET
+        const btRegex = /\bBT\b([\s\S]*?)\bET\b/g;
+        let btMatch;
+        while ((btMatch = btRegex.exec(stream)) !== null) {
+          const block = btMatch[1];
+          const tokens = this.tokenizePdfBlock(block);
+          const stack = [];
+
+          for (const tok of tokens) {
+            if (tok.type === 'op') {
+              const op = tok.val;
+              if (op === 'Tf' && stack.length >= 2) {
+                const fname = stack[stack.length - 2];
+                if (fname && fname.type === 'name') {
+                  currentCmap = fontCmaps.get(fname.val) || null;
+                }
+              } else if (op === 'Td' || op === 'TD') {
+                const ty = stack.length >= 1 ? parseFloat(stack[stack.length - 1].val) : 0;
+                if (Math.abs(ty) > 2) {
+                  flushLine(Math.abs(ty) > 20);
+                }
+              } else if (op === 'Tm' && stack.length >= 6) {
+                const y = parseFloat(stack[stack.length - 1].val);
+                if (lastY !== null && Math.abs(y - lastY) > 2) {
+                  flushLine(Math.abs(y - lastY) > 22);
+                }
+                lastY = y;
+              } else if (op === 'T*') {
+                flushLine(false);
+              } else if (op === 'Tj' || op === "'" || op === '"') {
+                if (op === "'" || op === '"') flushLine(false);
+                const arg = stack[stack.length - 1];
+                if (arg && arg.type === 'str') currentLine += this.decodePdfLiteral(arg.val, currentCmap);
+                else if (arg && arg.type === 'hex') currentLine += this.decodePdfHex(arg.val, currentCmap);
+              } else if (op === 'TJ') {
+                const arr = stack[stack.length - 1];
+                if (arr && arr.type === 'arr') {
+                  for (const item of arr.val) {
+                    if (item.type === 'str') currentLine += this.decodePdfLiteral(item.val, currentCmap);
+                    else if (item.type === 'hex') currentLine += this.decodePdfHex(item.val, currentCmap);
+                    else if (item.type === 'num' && parseFloat(item.val) < -130) {
+                      if (currentLine && !currentLine.endsWith(' ')) currentLine += ' ';
+                    }
+                  }
+                }
+              }
+              stack.length = 0;
+            } else {
+              stack.push(tok);
+            }
+          }
+          flushLine(true);
+          lastY = null;
+        }
+
+        // Reconstruir párrafos limpios uniendo cortes de guion al final de línea
+        const paragraphs = [];
+        let acc = '';
+        for (const line of lines) {
+          if (line === '') {
+            if (acc) { paragraphs.push(acc.trim()); acc = ''; }
+            continue;
+          }
+          if (acc.endsWith('-') && !acc.endsWith(' -')) {
+            acc = acc.slice(0, -1) + line;
+          } else {
+            acc = acc ? acc + ' ' + line : line;
+          }
+        }
+        if (acc) paragraphs.push(acc.trim());
+
+        return paragraphs.join('\n\n').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').trim();
+      },
+
+      tokenizePdfBlock(str) {
+        const tokens = [];
+        let i = 0;
+        const len = str.length;
+
+        const readString = () => {
+          i++; // saltar '('
+          let depth = 1;
+          let out = '';
+          while (i < len && depth > 0) {
+            const c = str[i++];
+            if (c === '\\' && i < len) {
+              out += c + str[i++];
+            } else if (c === '(') {
+              depth++;
+              out += c;
+            } else if (c === ')') {
+              depth--;
+              if (depth > 0) out += c;
+            } else {
+              out += c;
+            }
+          }
+          return { type: 'str', val: out };
+        };
+
+        const readHex = () => {
+          i++; // saltar '<'
+          let out = '';
+          while (i < len && str[i] !== '>') out += str[i++];
+          if (i < len) i++;
+          return { type: 'hex', val: out };
+        };
+
+        const readArray = () => {
+          i++; // saltar '['
+          const arr = [];
+          while (i < len) {
+            while (i < len && /\s/.test(str[i])) i++;
+            if (i >= len || str[i] === ']') { i++; break; }
+            if (str[i] === '(') arr.push(readString());
+            else if (str[i] === '<' && str[i + 1] !== '<') arr.push(readHex());
+            else {
+              let word = '';
+              while (i < len && !/[\s\[\]()<>]/.test(str[i])) word += str[i++];
+              if (word) arr.push({ type: /^[-+]?\d*\.?\d+$/.test(word) ? 'num' : 'op', val: word });
+            }
+          }
+          return { type: 'arr', val: arr };
+        };
+
+        while (i < len) {
+          const c = str[i];
+          if (/\s/.test(c)) { i++; continue; }
+          if (c === '%') { while (i < len && str[i] !== '\n' && str[i] !== '\r') i++; continue; }
+          if (c === '(') { tokens.push(readString()); continue; }
+          if (c === '<') {
+            if (str[i + 1] === '<') { i += 2; continue; }
+            tokens.push(readHex());
+            continue;
+          }
+          if (c === '>') { i++; continue; }
+          if (c === '[') { tokens.push(readArray()); continue; }
+          if (c === '/') {
+            i++;
+            let name = '';
+            while (i < len && !/[\s\[\]()<>\/]/.test(str[i])) name += str[i++];
+            tokens.push({ type: 'name', val: name });
+            continue;
+          }
+          let word = '';
+          while (i < len && !/[\s\[\]()<>\/]/.test(str[i])) word += str[i++];
+          if (word) {
+            tokens.push({ type: /^[-+]?\d*\.?\d+$/.test(word) ? 'num' : 'op', val: word });
+          }
+        }
+        return tokens;
+      }
+    };
+
+    /* =========================================================================
+       3. UTILIDADES DE PAGINACIÓN, TEXTO Y PROGRESO
+       ========================================================================= */
+    function paginatePlainText(fullText) {
+      const normalized = (fullText || '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+      if (!normalized) return [''];
+
+      // Dividir respetando párrafos reales; si un párrafo es enorme, cortarlo por oraciones
+      const rawParas = normalized.split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const chunks = [];
+
+      for (const para of rawParas) {
+        const words = para.split(' ');
+        if (words.length <= WORDS_PER_PAGE) {
+          chunks.push(para);
+        } else {
+          // Dividir párrafo largo en sub-bloques respetando puntos finales cuando sea posible
+          const sentences = para.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [para];
+          let buf = [];
+          let bufCount = 0;
+          for (const s of sentences) {
+            const sWords = s.trim().split(/\s+/);
+            if (sWords.length > WORDS_PER_PAGE) {
+              if (bufCount > 0) { chunks.push(buf.join(' ')); buf = []; bufCount = 0; }
+              for (let k = 0; k < sWords.length; k += WORDS_PER_PAGE) {
+                chunks.push(sWords.slice(k, k + WORDS_PER_PAGE).join(' '));
+              }
+            } else if (bufCount + sWords.length > WORDS_PER_PAGE && bufCount > 0) {
+              chunks.push(buf.join(' '));
+              buf = [s.trim()];
+              bufCount = sWords.length;
+            } else {
+              buf.push(s.trim());
+              bufCount += sWords.length;
+            }
+          }
+          if (buf.length > 0) chunks.push(buf.join(' '));
+        }
+      }
+
+      // Agrupar párrafos en páginas manteniendo separación `\n\n`
+      const pages = [];
+      let currentPageParas = [];
+      let currentWordCount = 0;
+
+      for (const para of chunks) {
+        const wc = para.split(/\s+/).filter(Boolean).length;
+        if (currentWordCount + wc > WORDS_PER_PAGE && currentPageParas.length > 0) {
+          pages.push(currentPageParas.join('\n\n'));
+          currentPageParas = [para];
+          currentWordCount = wc;
+        } else {
+          currentPageParas.push(para);
+          currentWordCount += wc;
+        }
+      }
+
+      if (currentPageParas.length > 0) {
+        pages.push(currentPageParas.join('\n\n'));
+      }
+
+      return pages.length > 0 ? pages : [normalized];
+    }
+
+    function buildBookWordIndex(book) {
+      const words = [];
+      const paraStarts = []; // índices globales donde inicia cada párrafo
+      const pageWordStarts = []; // índice global del primer vocablo de cada página
+
+      book.pages.forEach((pageText, pIdx) => {
+        pageWordStarts.push(words.length);
+        const paras = pageText.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+        const safeParas = paras.length > 0 ? paras : [pageText.trim()];
+
+        safeParas.forEach((para) => {
+          const tokens = para.split(/\s+/).filter(Boolean);
+          if (tokens.length === 0) return;
+          paraStarts.push(words.length);
+          tokens.forEach((token, tIdx) => {
+            words.push({
+              word: token,
+              pageNumber: pIdx + 1,
+              paraEnd: tIdx === tokens.length - 1
+            });
+          });
+        });
+      });
+
+      return { words, paraStarts, pageWordStarts };
+    }
+
+    function calculateBookPercentage(book) {
+      if (!book) return 0;
+      if (book.completed) return 100;
+      if (book.totalWords > 1 && typeof book.currentWordIdx === 'number' && book.currentWordIdx > 0) {
+        return Math.min(100, Math.round((book.currentWordIdx / (book.totalWords - 1)) * 100));
+      }
+      if (book.totalPages > 1 && book.currentPage > 1) {
+        return Math.min(99, Math.round(((book.currentPage - 1) / book.totalPages) * 100));
+      }
+      return 0;
+    }
+
+    function getOrpPivotIndex(word) {
+      // Ignorar signos de apertura (¿ ¡ " « () al calcular el punto focal
+      const leadMatch = word.match(/^[¿¡"'«(\[—-]+/);
+      const lead = leadMatch ? leadMatch[0].length : 0;
+      const trailMatch = word.match(/[.,;:!?»"'\)\]]+$/);
+      const trail = trailMatch ? trailMatch[0].length : 0;
+      const coreLen = Math.max(1, word.length - lead - trail);
+
+      let offset = 0;
+      if (coreLen <= 1) offset = 0;
+      else if (coreLen <= 5) offset = 1;
+      else if (coreLen <= 9) offset = 2;
+      else if (coreLen <= 13) offset = 3;
+      else offset = 4;
+
+      return Math.min(word.length - 1, lead + offset);
+    }
+
+    function formatTimeRemaining(wordsLeft, wpm) {
+      if (wordsLeft <= 0) return 'Completado';
+      const totalSec = Math.ceil((wordsLeft / Math.max(60, wpm)) * 60);
+      if (totalSec < 60) return `Restante: ${totalSec} s`;
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return secs > 0 && mins < 10 ? `Restante: ${mins} min ${secs} s` : `Restante: ${mins} min`;
+    }
+
+    /* =========================================================================
+       4. ESTADO GLOBAL DE LA APLICACIÓN
+       ========================================================================= */
+    const state = {
+      books: [],
+      currentView: 'home',
+      activeBookId: null,
+      libraryFilter: 'all',
+      libraryQuery: '',
+      deletedUndo: null,
+      saveTimer: null,
+      prefs: {
+        theme: null,
+        wpm: 280,
+        chunkSize: 1,
+        smartPause: true,
+        showContext: true,
+        karaokeSize: 'md',
+        readerFontSize: 18,
+        readerTone: 'paper'
+      },
+      karaoke: {
+        isPlaying: false,
+        words: [],
+        paraStarts: [],
+        pageWordStarts: [],
+        currentWordIdx: 0,
+        timerId: null,
+        rampStep: 0
+      },
+      reader: {
+        currentPageIdx: 0,
+        pageWordStarts: []
+      }
+    };
+
+    // Canal para sincronizar progreso desde ventana emergente Karaoke
+    const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lectorflow_sync') : null;
+    if (syncChannel) {
+      syncChannel.onmessage = (e) => {
+        const msg = e.data;
+        if (msg && msg.type === 'progress' && msg.bookId) {
+          const book = state.books.find((b) => b.id === msg.bookId);
+          if (book) {
+            book.currentWordIdx = msg.wordIdx;
+            book.currentPage = msg.pageNumber;
+            book.completed = msg.wordIdx >= Math.max(0, book.totalWords - 1);
+            book.lastReadAt = Date.now();
+            Storage.putBook(book);
+            if (state.activeBookId === book.id && state.currentView === 'karaoke' && !state.karaoke.isPlaying) {
+              state.karaoke.currentWordIdx = msg.wordIdx;
+              renderCurrentKaraokeWord();
+            } else if (state.currentView === 'library') {
+              renderBooksGrid();
+            }
+          }
+        }
+      };
+    }
+
+    /* =========================================================================
+       5. INICIALIZACIÓN Y TEMA
+       ========================================================================= */
+    async function initApp() {
+      state.prefs = { ...state.prefs, ...Storage.loadPrefs() };
+      applyTheme();
+      applyPreferencesToUI();
+
+      await Storage.init();
+      await loadAndMigrateBooks();
+
+      if (state.books.length === 0 && !localStorage.getItem('lectorflow_demo_seeded')) {
+        await createSampleBook(false);
+        localStorage.setItem('lectorflow_demo_seeded', '1');
+      }
+
+      updateLibraryBadge();
+      renderContinueBanner();
+      bindEvents();
+      navigateTo('home');
+    }
+
+    async function loadAndMigrateBooks() {
+      const stored = await Storage.getAllBooks();
+      state.books = stored.sort((a, b) => (b.lastReadAt || b.createdAt || 0) - (a.lastReadAt || a.createdAt || 0));
+
+      // Migrar automáticamente libros antiguos desde localStorage si existen
+      try {
+        const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (legacyRaw) {
+          const legacyBooks = JSON.parse(legacyRaw);
+          if (Array.isArray(legacyBooks) && legacyBooks.length > 0) {
+            const existingIds = new Set(state.books.map((b) => b.id));
+            for (const lb of legacyBooks) {
+              if (!existingIds.has(lb.id)) {
+                lb.createdAt = lb.createdAt || Date.now();
+                lb.lastReadAt = lb.lastReadAt || lb.createdAt;
+                state.books.push(lb);
+                await Storage.putBook(lb);
+              }
+            }
+            localStorage.removeItem(LEGACY_STORAGE_KEY);
+          }
+        }
+      } catch {
+        /* ignore legacy error */
+      }
+    }
+
+    function applyTheme() {
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = state.prefs.theme ? state.prefs.theme === 'dark' : prefersDark;
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+    }
+
+    function toggleTheme() {
+      const nextDark = !document.documentElement.classList.contains('dark');
+      state.prefs.theme = nextDark ? 'dark' : 'light';
+      Storage.savePrefs(state.prefs);
+      applyTheme();
+    }
+
+    function applyPreferencesToUI() {
+      // Velocidad
+      document.getElementById('speed-slider').value = state.prefs.wpm;
+      document.getElementById('speed-display').textContent = `${state.prefs.wpm} PPM`;
+      updateActivePresetChips();
+
+      // Chunk size
+      setSegmentedActive('chunk-selector', 'chunk', String(state.prefs.chunkSize));
+      // Smart pause
+      setSegmentedActive('smart-pause-selector', 'smart', state.prefs.smartPause ? '1' : '0');
+      // Context
+      setSegmentedActive('context-selector', 'ctx', state.prefs.showContext ? '1' : '0');
+      document.getElementById('karaoke-context-line').classList.toggle('hidden', !state.prefs.showContext);
+      // Karaoke font size
+      setSegmentedActive('karaoke-size-selector', 'ksize', state.prefs.karaokeSize);
+      applyKaraokeFontSize();
+
+      // Reader font size & tone
+      applyReaderAppearance();
+    }
+
+    function setSegmentedActive(containerId, dataKey, value) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.querySelectorAll('button').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset[dataKey] === value);
+      });
+    }
+
+    function applyKaraokeFontSize() {
+      const map = {
+        sm: 'clamp(1.65rem, 4.5vw, 2.75rem)',
+        md: 'clamp(2.1rem, 6vw, 3.85rem)',
+        lg: 'clamp(2.55rem, 7.2vw, 4.75rem)'
+      };
+      document.documentElement.style.setProperty('--karaoke-font-size', map[state.prefs.karaokeSize] || map.md);
+    }
+
+    function applyReaderAppearance() {
+      const px = Math.max(14, Math.min(28, state.prefs.readerFontSize || 18));
+      state.prefs.readerFontSize = px;
+      document.documentElement.style.setProperty('--reader-font-size', `${px}px`);
+      document.getElementById('reader-font-label').textContent = `${px}px`;
+
+      const sheet = document.getElementById('reader-sheet');
+      sheet.classList.remove('tone-paper', 'tone-white', 'tone-sepia', 'tone-night');
+      sheet.classList.add(`tone-${state.prefs.readerTone || 'paper'}`);
+      document.querySelectorAll('.tone-dot').forEach((dot) => {
+        dot.classList.toggle('is-active', dot.dataset.tone === state.prefs.readerTone);
+      });
+    }
+
+    /* =========================================================================
+       6. NAVEGACIÓN Y GESTIÓN DE LIBROS
+       ========================================================================= */
+    function navigateTo(viewName) {
+      if (state.currentView === 'karaoke' && viewName !== 'karaoke') {
+        stopKaraoke();
+        setFocusMode(false);
+      }
+
+      state.currentView = viewName;
+      ['home', 'library', 'karaoke', 'reader'].forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+      });
+
+      document.getElementById('nav-home').classList.toggle('is-active', viewName === 'home');
+      document.getElementById('nav-library').classList.toggle('is-active', viewName !== 'home');
+
+      if (viewName === 'home') renderContinueBanner();
+      if (viewName === 'library') renderBooksGrid();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateLibraryBadge() {
+      document.getElementById('library-badge').textContent = state.books.length;
+    }
+
+    function renderContinueBanner() {
+      const banner = document.getElementById('continue-reading-banner');
+      if (state.books.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const recent = [...state.books].sort((a, b) => (b.lastReadAt || b.createdAt || 0) - (a.lastReadAt || a.createdAt || 0))[0];
+      const pct = calculateBookPercentage(recent);
+      document.getElementById('continue-title').textContent = recent.title;
+      document.getElementById('continue-sub').textContent = `Página ${recent.currentPage} de ${recent.totalPages} · ${pct}% completado`;
+      banner.dataset.bookId = recent.id;
+      banner.classList.remove('hidden');
+    }
+
+    async function addBookToLibrary({ title, format, pages }) {
+      const cleanPages = pages.map((p) => p.trim()).filter(Boolean);
+      const finalPages = cleanPages.length > 0 ? cleanPages : ['[Documento vacío]'];
+      const totalWords = finalPages.reduce((sum, p) => sum + p.split(/\s+/).filter(Boolean).length, 0);
+      const now = Date.now();
+
+      const newBook = {
+        id: 'book_' + now + '_' + Math.random().toString(36).slice(2, 7),
+        title: title.trim() || 'Libro sin título',
+        format,
+        pages: finalPages,
+        totalPages: finalPages.length,
+        totalWords,
+        currentPage: 1,
+        currentWordIdx: 0,
+        completed: false,
+        createdAt: now,
+        lastReadAt: now,
+        addedAt: new Date(now).toLocaleDateString('es-ES')
+      };
+
+      state.books.unshift(newBook);
+      await Storage.putBook(newBook);
+      updateLibraryBadge();
+      showToast(`"${newBook.title}" añadido (${newBook.totalPages} págs. · ${newBook.totalWords.toLocaleString('es-ES')} palabras).`, 'success');
+      navigateTo('library');
+    }
+
+    function scheduleBookSave(book) {
+      if (!book) return;
+      clearTimeout(state.saveTimer);
+      state.saveTimer = setTimeout(() => {
+        Storage.putBook(book).catch(() => {});
+      }, 900);
+    }
+
+    function flushBookSave(book) {
+      clearTimeout(state.saveTimer);
+      if (book) Storage.putBook(book).catch(() => {});
+    }
+
+    async function deleteBook(bookId) {
+      const idx = state.books.findIndex((b) => b.id === bookId);
+      if (idx === -1) return;
+      const [removed] = state.books.splice(idx, 1);
+      state.deletedUndo = { book: removed, index: idx };
+
+      await Storage.deleteBook(bookId);
+      updateLibraryBadge();
+      renderBooksGrid();
+
+      showToast(`"${removed.title}" eliminado.`, 'default', {
+        label: 'Deshacer',
+        onClick: async () => {
+          if (!state.deletedUndo || state.deletedUndo.book.id !== removed.id) return;
+          state.books.splice(Math.min(state.deletedUndo.index, state.books.length), 0, removed);
+          await Storage.putBook(removed);
+          state.deletedUndo = null;
+          updateLibraryBadge();
+          renderBooksGrid();
+          showToast('Libro restaurado en tu biblioteca.', 'success');
+        }
+      });
+    }
+
+    function renderBooksGrid() {
+      const grid = document.getElementById('books-grid');
+      const empty = document.getElementById('empty-library');
+      const controls = document.getElementById('library-controls');
+      const statsEl = document.getElementById('library-stats');
+
+      if (state.books.length === 0) {
+        controls.classList.add('hidden');
+        grid.innerHTML = '';
+        document.getElementById('empty-library-title').textContent = 'Tu biblioteca está vacía';
+        document.getElementById('empty-library-desc').textContent = 'Carga un archivo PDF, EPUB, TXT o Markdown desde el inicio, o prueba con el libro de demostración.';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      controls.classList.remove('hidden');
+
+      // Estadísticas globales
+      const completedCount = state.books.filter((b) => calculateBookPercentage(b) === 100).length;
+      const wordsRead = state.books.reduce((acc, b) => acc + (b.completed ? b.totalWords : (b.currentWordIdx || 0)), 0);
+      statsEl.innerHTML = `
+        <span><strong>${state.books.length}</strong> ${state.books.length === 1 ? 'libro' : 'libros'}</span>
+        <span><strong>${completedCount}</strong> completados</span>
+        <span><strong>${wordsRead.toLocaleString('es-ES')}</strong> palabras leídas</span>
+      `;
+
+      // Filtrado y búsqueda
+      const q = state.libraryQuery.trim().toLowerCase();
+      const filtered = state.books.filter((b) => {
+        const pct = calculateBookPercentage(b);
+        if (state.libraryFilter === 'completed' && pct < 100) return false;
+        if (state.libraryFilter === 'reading' && pct >= 100) return false;
+        if (q && !b.title.toLowerCase().includes(q) && !b.format.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      grid.innerHTML = '';
+      if (filtered.length === 0) {
+        document.getElementById('empty-library-title').textContent = 'Sin coincidencias';
+        document.getElementById('empty-library-desc').textContent = 'Ningún libro coincide con tu búsqueda o filtro actual.';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      const frag = document.createDocumentFragment();
+
+      filtered.forEach((book) => {
+        const pct = calculateBookPercentage(book);
+        const isDone = pct === 100;
+        const fmtClass = book.format === 'PDF' ? 'tag-pdf' : book.format === 'EPUB' ? 'tag-epub' : book.format === 'MD' ? 'tag-md' : 'tag-txt';
+
+        const card = document.createElement('article');
+        card.className = 'book-card';
+
+        // Construir contenido con textContent seguro (sin riesgo XSS)
+        const topSection = document.createElement('div');
+        const topBar = document.createElement('div');
+        topBar.className = 'book-card-top';
+
+        const tag = document.createElement('span');
+        tag.className = `tag ${fmtClass}`;
+        tag.textContent = `${book.format} · ${book.totalPages} ${book.totalPages === 1 ? 'pág.' : 'págs.'}`;
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'icon-btn';
+        delBtn.title = 'Eliminar libro';
+        delBtn.setAttribute('aria-label', `Eliminar ${book.title}`);
+        delBtn.innerHTML = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>';
+        delBtn.addEventListener('click', () => deleteBook(book.id));
+
+        topBar.append(tag, delBtn);
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'book-title';
+        titleEl.textContent = book.title;
+        titleEl.title = book.title;
+
+        const metaEl = document.createElement('p');
+        metaEl.className = 'book-meta';
+        metaEl.textContent = `${book.totalWords.toLocaleString('es-ES')} palabras · ${book.addedAt || ''}`;
+
+        topSection.append(topBar, titleEl, metaEl);
+
+        const bottomSection = document.createElement('div');
+        bottomSection.style.display = 'flex';
+        bottomSection.style.flexDirection = 'column';
+        bottomSection.style.gap = '12px';
+
+        const progBox = document.createElement('div');
+        progBox.className = 'progress-box';
+        progBox.innerHTML = `
+          <div class="progress-row">
+            <span style="color:var(--text-secondary);">Página ${book.currentPage} de ${book.totalPages}</span>
+            <span class="progress-pct ${isDone ? 'done' : ''}">${pct}%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill ${isDone ? 'done' : ''}" style="width:${pct}%"></div>
+          </div>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'book-actions';
+
+        const btnRead = document.createElement('button');
+        btnRead.type = 'button';
+        btnRead.className = 'btn btn-primary btn-sm';
+        btnRead.innerHTML = '<svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>Leer</span>';
+        btnRead.addEventListener('click', () => openKaraokeReader(book.id));
+
+        const btnView = document.createElement('button');
+        btnView.type = 'button';
+        btnView.className = 'btn btn-secondary btn-sm';
+        btnView.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg><span>Ver libro</span>';
+        btnView.addEventListener('click', () => openFullBookViewer(book.id));
+
+        actions.append(btnRead, btnView);
+        bottomSection.append(progBox, actions);
+        card.append(topSection, bottomSection);
+        frag.appendChild(card);
+      });
+
+      grid.appendChild(frag);
+    }
+
+    /* =========================================================================
+       7. MODO 1: MOTOR KARAOKE / RSVP DE PRECISIÓN
+       ========================================================================= */
+    const domOrpGrid = document.getElementById('orp-word-grid');
+    const domOrpLeft = document.getElementById('orp-left');
+    const domOrpPivot = document.getElementById('orp-pivot');
+    const domOrpRight = document.getElementById('orp-right');
+    const domChunkBox = document.getElementById('chunk-word-box');
+    const domReticleTop = document.getElementById('rsvp-reticle-top');
+    const domReticleBot = document.getElementById('rsvp-reticle-bottom');
+    const domContextLine = document.getElementById('karaoke-context-line');
+    const domScrubber = document.getElementById('karaoke-scrubber');
+
+    function openKaraokeReader(bookId, startWordOverride = null) {
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book) return;
+
+      stopKaraoke();
+      state.activeBookId = bookId;
+      book.lastReadAt = Date.now();
+
+      const indexed = buildBookWordIndex(book);
+      state.karaoke.words = indexed.words;
+      state.karaoke.paraStarts = indexed.paraStarts;
+      state.karaoke.pageWordStarts = indexed.pageWordStarts;
+
+      const maxIdx = Math.max(0, indexed.words.length - 1);
+      const targetIdx = startWordOverride !== null ? startWordOverride : (book.currentWordIdx || 0);
+      state.karaoke.currentWordIdx = Math.max(0, Math.min(maxIdx, targetIdx));
+
+      document.getElementById('karaoke-book-title').textContent = book.title;
+      document.getElementById('focus-book-name').textContent = book.title;
+      domScrubber.max = maxIdx;
+      domScrubber.value = state.karaoke.currentWordIdx;
+
+      document.getElementById('text-play-pause').textContent = state.karaoke.currentWordIdx > 0 ? 'Continuar Lectura' : 'Iniciar Lectura';
+      syncBookStateFromKaraoke(false);
+      renderCurrentKaraokeWord();
+      navigateTo('karaoke');
+    }
+
+    function renderCurrentKaraokeWord() {
+      const book = state.books.find((b) => b.id === state.activeBookId);
+      const words = state.karaoke.words;
+      if (!book || words.length === 0) return;
+
+      const idx = state.karaoke.currentWordIdx;
+      const chunk = state.prefs.chunkSize || 1;
+      const item = words[idx];
+
+      if (chunk === 1) {
+        domOrpGrid.classList.remove('hidden');
+        domChunkBox.classList.add('hidden');
+        domReticleTop.classList.remove('hidden');
+        domReticleBot.classList.remove('hidden');
+
+        const w = item.word;
+        const pivot = getOrpPivotIndex(w);
+        domOrpLeft.textContent = w.slice(0, pivot);
+        domOrpPivot.textContent = w.charAt(pivot);
+        domOrpRight.textContent = w.slice(pivot + 1);
+      } else {
+        domOrpGrid.classList.add('hidden');
+        domChunkBox.classList.remove('hidden');
+        domReticleTop.classList.add('hidden');
+        domReticleBot.classList.add('hidden');
+
+        const sliceText = words.slice(idx, Math.min(words.length, idx + chunk)).map((x) => x.word).join(' ');
+        domChunkBox.textContent = sliceText;
+      }
+
+      // Contexto con nodos seguros
+      if (state.prefs.showContext) {
+        const prevStr = words.slice(Math.max(0, idx - 5), idx).map((w) => w.word).join(' ');
+        const curStr = words.slice(idx, Math.min(words.length, idx + chunk)).map((w) => w.word).join(' ');
+        const nextStr = words.slice(idx + chunk, idx + chunk + 5).map((w) => w.word).join(' ');
+
+        domContextLine.textContent = '';
+        const s1 = document.createElement('span');
+        s1.textContent = prevStr;
+        const s2 = document.createElement('span');
+        s2.className = 'ctx-current';
+        s2.textContent = curStr;
+        const s3 = document.createElement('span');
+        s3.textContent = nextStr;
+        domContextLine.append(s1, s2, s3);
+      }
+
+      // Contadores, progreso exacto y tiempo restante
+      const total = words.length;
+      domScrubber.value = idx;
+      document.getElementById('karaoke-word-counter').textContent = `Palabra ${(idx + 1).toLocaleString('es-ES')} / ${total.toLocaleString('es-ES')}`;
+      document.getElementById('karaoke-time-remaining').textContent = formatTimeRemaining(total - (idx + 1), state.prefs.wpm);
+      document.getElementById('karaoke-page-indicator').textContent = `Página ${item.pageNumber} / ${book.totalPages}`;
+
+      const livePct = total <= 1 ? 100 : Math.min(100, Math.round((idx / (total - 1)) * 100));
+      document.getElementById('karaoke-percent-indicator').textContent = `${livePct}% completado`;
+    }
+
+    function syncBookStateFromKaraoke(persistNow = false) {
+      const book = state.books.find((b) => b.id === state.activeBookId);
+      if (!book || state.karaoke.words.length === 0) return;
+
+      const idx = state.karaoke.currentWordIdx;
+      const item = state.karaoke.words[idx];
+      book.currentWordIdx = idx;
+      book.currentPage = item.pageNumber;
+      book.lastReadAt = Date.now();
+      if (idx >= state.karaoke.words.length - 1) {
+        book.currentPage = book.totalPages;
+        book.completed = true;
+      } else {
+        book.completed = false;
+      }
+
+      if (persistNow) flushBookSave(book);
+      else scheduleBookSave(book);
+    }
+
+    function toggleKaraokePlay() {
+      if (state.karaoke.isPlaying) stopKaraoke();
+      else startKaraoke();
+    }
+
+    function startKaraoke() {
+      if (state.karaoke.words.length === 0) return;
+      if (state.karaoke.currentWordIdx >= state.karaoke.words.length - 1) {
+        state.karaoke.currentWordIdx = 0;
+        renderCurrentKaraokeWord();
+      }
+      state.karaoke.isPlaying = true;
+      state.karaoke.rampStep = 0;
+      updatePlayButtonUI(true);
+      scheduleNextWord();
+    }
+
+    function stopKaraoke() {
+      if (!state.karaoke.isPlaying && !state.karaoke.timerId) return;
+      state.karaoke.isPlaying = false;
+      if (state.karaoke.timerId) {
+        clearTimeout(state.karaoke.timerId);
+        state.karaoke.timerId = null;
+      }
+      updatePlayButtonUI(false);
+      syncBookStateFromKaraoke(true);
+    }
+
+    function computeWordDelayMs(item, chunkSize) {
+      let delay = (60000 / Math.max(60, state.prefs.wpm)) * chunkSize;
+
+      // Arranque progresivo en las primeras 3 palabras para que el ojo enfoque sin brusquedad
+      if (state.karaoke.rampStep < 3) {
+        const rampFactors = [1.35, 1.18, 1.08];
+        delay *= rampFactors[state.karaoke.rampStep];
+      }
+
+      if (state.prefs.smartPause && item) {
+        const w = item.word;
+        if (item.paraEnd) delay *= 2.1;
+        else if (/[.!?…]["»”)]*$/.test(w)) delay *= 1.85;
+        else if (/[,;:—–]["»”)]*$/.test(w)) delay *= 1.35;
+
+        if (chunkSize === 1 && w.length >= 10) {
+          delay *= 1.22;
+        }
+      }
+      return delay;
+    }
+
+    function scheduleNextWord() {
+      if (!state.karaoke.isPlaying) return;
+      const chunk = state.prefs.chunkSize || 1;
+      const lastInChunk = state.karaoke.words[Math.min(state.karaoke.words.length - 1, state.karaoke.currentWordIdx + chunk - 1)];
+      const delay = computeWordDelayMs(lastInChunk, chunk);
+
+      state.karaoke.timerId = setTimeout(() => {
+        if (!state.karaoke.isPlaying) return;
+        state.karaoke.rampStep++;
+
+        if (state.karaoke.currentWordIdx + chunk < state.karaoke.words.length) {
+          state.karaoke.currentWordIdx += chunk;
+          syncBookStateFromKaraoke(false);
+          renderCurrentKaraokeWord();
+          scheduleNextWord();
+        } else {
+          state.karaoke.currentWordIdx = state.karaoke.words.length - 1;
+          syncBookStateFromKaraoke(true);
+          renderCurrentKaraokeWord();
+          stopKaraoke();
+          showToast('¡Has completado la lectura de este libro!', 'success');
+        }
+      }, delay);
+    }
+
+    function updatePlayButtonUI(playing) {
+      document.getElementById('icon-play').classList.toggle('hidden', playing);
+      document.getElementById('icon-pause').classList.toggle('hidden', !playing);
+      document.getElementById('text-play-pause').textContent = playing ? 'Pausar' : 'Continuar Lectura';
+    }
+
+    function setSpeed(newWpm) {
+      const clamped = Math.max(60, Math.min(1000, Math.round(newWpm / 10) * 10));
+      state.prefs.wpm = clamped;
+      Storage.savePrefs(state.prefs);
+      document.getElementById('speed-slider').value = clamped;
+      document.getElementById('speed-display').textContent = `${clamped} PPM`;
+      updateActivePresetChips();
+      if (state.currentView === 'karaoke') renderCurrentKaraokeWord();
+    }
+
+    function updateActivePresetChips() {
+      document.querySelectorAll('#speed-presets .chip-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', parseInt(btn.dataset.wpm, 10) === state.prefs.wpm);
+      });
+    }
+
+    function stepWord(delta) {
+      if (state.karaoke.words.length === 0) return;
+      state.karaoke.currentWordIdx = Math.max(0, Math.min(state.karaoke.words.length - 1, state.karaoke.currentWordIdx + delta));
+      syncBookStateFromKaraoke(false);
+      renderCurrentKaraokeWord();
+    }
+
+    function stepParagraph(direction) {
+      const starts = state.karaoke.paraStarts;
+      if (!starts || starts.length === 0) return;
+      const cur = state.karaoke.currentWordIdx;
+      let target = cur;
+
+      if (direction < 0) {
+        // Ir al inicio del párrafo actual si ya avanzamos > 2 palabras, o al párrafo anterior
+        for (let i = starts.length - 1; i >= 0; i--) {
+          if (starts[i] < cur - 2) {
+            target = starts[i];
+            break;
+          }
+          if (i === 0) target = 0;
+        }
+      } else {
+        for (let i = 0; i < starts.length; i++) {
+          if (starts[i] > cur) {
+            target = starts[i];
+            break;
+          }
+        }
+      }
+
+      state.karaoke.currentWordIdx = target;
+      syncBookStateFromKaraoke(false);
+      renderCurrentKaraokeWord();
+    }
+
+    function restartKaraoke() {
+      stopKaraoke();
+      state.karaoke.currentWordIdx = 0;
+      syncBookStateFromKaraoke(true);
+      renderCurrentKaraokeWord();
+      document.getElementById('text-play-pause').textContent = 'Iniciar Lectura';
+    }
+
+    function setFocusMode(enabled) {
+      document.body.classList.toggle('focus-mode', enabled);
+      if (enabled && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (!enabled && document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function openKaraokePopup() {
+      const book = state.books.find((b) => b.id === state.activeBookId);
+      if (!book) return;
+      stopKaraoke();
+
+      const popup = window.open('', '_blank', 'width=840,height=560');
+      if (!popup) {
+        showToast('Tu navegador bloqueó la ventana emergente. Usa el botón "Enfoque" aquí mismo.', 'warning');
+        return;
+      }
+
+      const safeJson = JSON.stringify({
+        bookId: book.id,
+        title: book.title,
+        words: state.karaoke.words,
+        idx: state.karaoke.currentWordIdx,
+        wpm: state.prefs.wpm,
+        smartPause: state.prefs.smartPause
+      }).replace(/<\//g, '<\\/');
+
+      popup.document.open();
+      popup.document.write(`<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><title>Karaoke — LectorFlow</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;min-height:100vh;background:#111317;color:#F2F0EC;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;flex-direction:column;justify-content:space-between;padding:24px}
+  header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2A2F3A;padding-bottom:14px;gap:12px}
+  h1{margin:0;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{font-family:ui-monospace,monospace;font-size:12px;background:#22262F;padding:4px 10px;border-radius:999px;color:#B4BAC6}
+  .stage{flex:1;display:flex;align-items:center;justify-content:center;padding:20px 0}
+  .box{width:100%;max-width:680px;background:#181B21;border:1px solid #2A2F3A;border-radius:20px;padding:54px 20px;position:relative;cursor:pointer}
+  .tick{position:absolute;left:50%;transform:translateX(-50%);width:2px;height:14px;background:#FF5B47}
+  .t-top{top:14px} .t-bot{bottom:14px}
+  .orp{display:grid;grid-template-columns:1fr auto 1fr;font-size:clamp(2.2rem,6vw,3.8rem);font-weight:700;white-space:pre}
+  .l{text-align:right} .p{color:#FF5B47;text-align:center} .r{text-align:left}
+  footer{max-width:680px;width:100%;margin:0 auto;background:#181B21;border:1px solid #2A2F3A;border-radius:16px;padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+  .row{display:flex;align-items:center;justify-content:center;gap:10px}
+  button{border:none;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;background:#22262F;color:#F2F0EC}
+  button.primary{background:#E06046;color:#fff;padding:10px 26px}
+  input[type=range]{width:100%;accent-color:#E06046}
+</style></head><body>
+<header><h1 id="t"></h1><span id="meta" class="pill"></span></header>
+<div class="stage"><div id="stage" class="box"><div class="tick t-top"></div><div class="orp"><span id="wl" class="l"></span><span id="wp" class="p"></span><span id="wr" class="r"></span></div><div class="tick t-bot"></div></div></div>
+<footer>
+  <div class="row"><button id="b-back">-15</button><button id="b-play" class="primary">Iniciar (Espacio)</button><button id="b-fwd">+15</button></div>
+  <div><div style="display:flex;justify-content:space-between;font-size:12px;color:#B4BAC6;margin-bottom:4px"><span>Velocidad</span><strong id="sl"></strong></div><input id="sr" type="range" min="60" max="1000" step="10"></div>
+</footer>
+<script>
+const data = ${safeJson};
+let idx = data.idx, wpm = data.wpm, playing = false, timer = null;
+const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('lectorflow_sync') : null;
+document.getElementById('t').textContent = data.title;
+const sr = document.getElementById('sr'); sr.value = wpm;
+document.getElementById('sl').textContent = wpm + ' PPM';
+function pivotOf(w){const l=w.length;return l<=1?0:l<=5?1:l<=9?2:l<=13?3:4;}
+function render(){
+  const it = data.words[idx]; if(!it) return;
+  const p = pivotOf(it.word);
+  document.getElementById('wl').textContent = it.word.slice(0,p);
+  document.getElementById('wp').textContent = it.word.charAt(p);
+  document.getElementById('wr').textContent = it.word.slice(p+1);
+  document.getElementById('meta').textContent = 'Pág. ' + it.pageNumber + ' · ' + (idx+1) + '/' + data.words.length;
+  if(ch) ch.postMessage({type:'progress',bookId:data.bookId,wordIdx:idx,pageNumber:it.pageNumber});
+}
+function tick(){
+  if(!playing) return;
+  let d = 60000 / wpm;
+  if(data.smartPause && /[.!?]$/.test(data.words[idx].word)) d *= 1.8;
+  timer = setTimeout(()=>{
+    if(idx < data.words.length - 1){ idx++; render(); tick(); }
+    else { toggle(false); }
+  }, d);
+}
+function toggle(force){
+  playing = typeof force === 'boolean' ? force : !playing;
+  document.getElementById('b-play').textContent = playing ? 'Pausar (Espacio)' : 'Continuar (Espacio)';
+  clearTimeout(timer); if(playing) tick();
+}
+document.getElementById('b-play').onclick = ()=>toggle();
+document.getElementById('stage').onclick = ()=>toggle();
+document.getElementById('b-back').onclick = ()=>{ idx = Math.max(0, idx-15); render(); };
+document.getElementById('b-fwd').onclick = ()=>{ idx = Math.min(data.words.length-1, idx+15); render(); };
+sr.oninput = (e)=>{ wpm = +e.target.value; document.getElementById('sl').textContent = wpm + ' PPM'; };
+window.addEventListener('keydown', (e)=>{ if(e.code==='Space'){e.preventDefault();toggle();} });
+render();
+<\/script></body></html>`);
+      popup.document.close();
+    }
+
+    /* =========================================================================
+       8. MODO 2: VISOR EDITORIAL PAGINADO
+       ========================================================================= */
+    function openFullBookViewer(bookId) {
+      const book = state.books.find((b) => b.id === bookId);
+      if (!book) return;
+
+      stopKaraoke();
+      state.activeBookId = bookId;
+      book.lastReadAt = Date.now();
+
+      const indexed = buildBookWordIndex(book);
+      state.reader.pageWordStarts = indexed.pageWordStarts;
+      state.reader.currentPageIdx = Math.max(0, Math.min(book.totalPages - 1, (book.currentPage || 1) - 1));
+
+      document.getElementById('reader-book-title').textContent = book.title;
+      document.getElementById('reader-format-tag').textContent = `${book.format} · ${book.totalWords.toLocaleString('es-ES')} palabras`;
+
+      const select = document.getElementById('reader-page-select');
+      select.innerHTML = '';
+      for (let i = 0; i < book.totalPages; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `Página ${i + 1} de ${book.totalPages}`;
+        select.appendChild(opt);
+      }
+
+      renderReaderPage(false);
+      navigateTo('reader');
+    }
+
+    function renderReaderPage(updateWordOffset = true) {
+      const book = state.books.find((b) => b.id === state.activeBookId);
+      if (!book) return;
+
+      const pageIdx = state.reader.currentPageIdx;
+      const pageNum = pageIdx + 1;
+      book.currentPage = pageNum;
+      book.lastReadAt = Date.now();
+
+      // Solo sobreescribir el índice exacto de palabra si el usuario cambió explícitamente de página
+      if (updateWordOffset) {
+        const startWord = state.reader.pageWordStarts[pageIdx] || 0;
+        book.currentWordIdx = startWord;
+        if (pageNum < book.totalPages) book.completed = false;
+      }
+
+      flushBookSave(book);
+
+      const pct = calculateBookPercentage(book);
+      document.getElementById('reader-page-header').textContent = `Página ${pageNum} de ${book.totalPages}`;
+      document.getElementById('reader-page-footer').textContent = `${pageNum} / ${book.totalPages}`;
+      document.getElementById('reader-progress-badge').textContent = `${pct}% leído`;
+      document.getElementById('reader-page-select').value = pageIdx;
+
+      document.getElementById('btn-prev-page').disabled = pageIdx <= 0;
+      const isLastPage = pageIdx >= book.totalPages - 1;
+      document.getElementById('btn-next-page').classList.toggle('hidden', isLastPage);
+      document.getElementById('btn-mark-complete').classList.toggle('hidden', !isLastPage || book.completed);
+
+      // Renderizar párrafos interactivos: clic en cualquiera abre Karaoke exactamente ahí
+      const container = document.getElementById('reader-page-content');
+      container.innerHTML = '';
+      const pageText = book.pages[pageIdx] || '';
+      const paras = pageText.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+      let runningWordOffset = state.reader.pageWordStarts[pageIdx] || 0;
+
+      (paras.length > 0 ? paras : [pageText]).forEach((paraText) => {
+        const thisOffset = runningWordOffset;
+        runningWordOffset += paraText.split(/\s+/).filter(Boolean).length;
+
+        const pEl = document.createElement('p');
+        pEl.className = 'reader-para';
+        pEl.textContent = paraText;
+
+        const hint = document.createElement('span');
+        hint.className = 'reader-para-hint';
+        hint.textContent = '▶ Leer desde aquí';
+        pEl.appendChild(hint);
+
+        pEl.addEventListener('click', () => openKaraokeReader(book.id, thisOffset));
+        container.appendChild(pEl);
+      });
+    }
+
+    function changeReaderPage(delta) {
+      const book = state.books.find((b) => b.id === state.activeBookId);
+      if (!book) return;
+      const next = state.reader.currentPageIdx + delta;
+      if (next >= 0 && next < book.totalPages) {
+        state.reader.currentPageIdx = next;
+        renderReaderPage(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    /* =========================================================================
+       9. SUBIDA DE ARCHIVOS, DEMO Y RESPALDO JSON
+       ========================================================================= */
+    async function handleFileUpload(file) {
+      const loadingBox = document.getElementById('upload-loading');
+      const statusText = document.getElementById('upload-status-text');
+      const progressBar = document.getElementById('upload-progress-bar');
+
+      const ext = file.name.split('.').pop().toLowerCase();
+      const baseTitle = file.name.replace(/\.[^/.]+$/, '');
+
+      if (!['txt', 'md', 'pdf', 'epub'].includes(ext)) {
+        showToast('Formato no soportado. Usa .PDF, .EPUB, .TXT o .MD.', 'danger');
+        return;
+      }
+
+      if (state.currentView !== 'home') {
+        navigateTo('home');
+      }
+
+      loadingBox.classList.remove('hidden');
+      statusText.textContent = `Analizando "${baseTitle}"...`;
+      progressBar.style.width = '10%';
+
+      const onProgress = (msg, pct) => {
+        statusText.textContent = msg;
+        progressBar.style.width = `${Math.max(10, Math.min(100, pct))}%`;
+      };
+
+      try {
+        let parsed;
+        if (ext === 'txt' || ext === 'md') {
+          onProgress('Leyendo texto y estructurando páginas...', 55);
+          parsed = await DocumentParser.parseTextFile(file);
+        } else if (ext === 'pdf') {
+          parsed = await DocumentParser.parsePdfFile(file, onProgress);
+        } else if (ext === 'epub') {
+          parsed = await DocumentParser.parseEpubFile(file, onProgress);
+        }
+
+        progressBar.style.width = '100%';
+        await addBookToLibrary({
+          title: parsed.titleOverride || baseTitle,
+          format: parsed.format,
+          pages: parsed.pages
+        });
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'No se pudo procesar el archivo.', 'danger');
+      } finally {
+        setTimeout(() => {
+          loadingBox.classList.add('hidden');
+          progressBar.style.width = '0%';
+        }, 250);
+      }
+    }
+
+    async function createSampleBook(redirect = true) {
+      const samplePages = [
+        "Capítulo 1: El Arte de Leer con Atención.\n\nLa lectura siempre ha sido una de las herramientas más poderosas de la mente humana. Cuando leemos de manera tradicional, nuestros ojos realizan pequeños saltos llamados movimientos sacádicos, deteniéndose brevemente en cada grupo de palabras para procesar su significado.\n\nGran parte del esfuerzo visual se invierte en desplazar la mirada de un extremo a otro de cada línea y buscar el comienzo de la siguiente.",
+        "Capítulo 2: Cómo funciona la Lectura Rápida RSVP.\n\nEl sistema de Presentación Visual Serial Rápida —conocido como modo karaoke— alinea la letra focal de cada palabra (ORP) exactamente en el centro de la pantalla. Al eliminar los saltos oculares innecesarios, el cerebro concentra toda su energía en comprender las ideas.\n\nCon pausas naturales en signos de puntuación y cambios de párrafo, puedes pasar cómodamente de 250 a más de 500 palabras por minuto sin perder comprensión.",
+        "Capítulo 3: Saca el máximo partido a LectorFlow.\n\nSube archivos PDF, EPUB, TXT o Markdown directamente desde tu dispositivo: todo se procesa en tu navegador y se guarda en IndexedDB sin límites estrictos de caché.\n\nConsejo práctico: en el Visor Editorial puedes hacer clic sobre cualquier párrafo para saltar directamente al modo Karaoke desde esa frase exacta, y usar las teclas Espacio, flechas y F para leer sin levantar las manos del teclado."
+      ];
+
+      const totalWords = samplePages.reduce((acc, p) => acc + p.split(/\s+/).filter(Boolean).length, 0);
+      const now = Date.now();
+      const sampleBook = {
+        id: 'book_demo_' + now,
+        title: 'Guía Práctica: El Arte de la Lectura Inteligente',
+        format: 'TXT',
+        pages: samplePages,
+        totalPages: samplePages.length,
+        totalWords,
+        currentPage: 1,
+        currentWordIdx: 0,
+        completed: false,
+        createdAt: now,
+        lastReadAt: now,
+        addedAt: new Date(now).toLocaleDateString('es-ES')
+      };
+
+      state.books.unshift(sampleBook);
+      await Storage.putBook(sampleBook);
+      updateLibraryBadge();
+      if (redirect) {
+        showToast('Libro de demostración añadido a tu biblioteca.', 'success');
+        navigateTo('library');
+      }
+    }
+
+    function exportLibraryBackup() {
+      if (state.books.length === 0) {
+        showToast('No hay libros para exportar.', 'warning');
+        return;
+      }
+      const blob = new Blob([JSON.stringify({ version: 2, books: state.books }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lectorflow-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Respaldo JSON descargado.', 'success');
+    }
+
+    async function importLibraryBackup(file) {
+      try {
+        const data = JSON.parse(await file.text());
+        const incoming = Array.isArray(data) ? data : data.books;
+        if (!Array.isArray(incoming)) throw new Error('Estructura de respaldo inválida.');
+
+        const existingIds = new Set(state.books.map((b) => b.id));
+        let added = 0;
+        for (const b of incoming) {
+          if (b && b.title && Array.isArray(b.pages) && !existingIds.has(b.id)) {
+            state.books.unshift(b);
+            await Storage.putBook(b);
+            added++;
+          }
+        }
+        updateLibraryBadge();
+        renderBooksGrid();
+        showToast(added > 0 ? `Se importaron ${added} libros correctamente.` : 'Todos los libros del respaldo ya estaban en tu biblioteca.', 'success');
+      } catch (err) {
+        showToast('No se pudo importar el archivo JSON.', 'danger');
+      }
+    }
+
+    /* =========================================================================
+       10. TOASTS Y EVENTOS DE USUARIO / TECLADO
+       ========================================================================= */
+    function showToast(message, variant = 'default', action = null) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${variant !== 'default' ? 't-' + variant : ''}`;
+
+      const textSpan = document.createElement('span');
+      textSpan.textContent = message;
+      toast.appendChild(textSpan);
+
+      if (action && action.label && action.onClick) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'toast-action';
+        btn.textContent = action.label;
+        btn.addEventListener('click', () => {
+          action.onClick();
+          toast.remove();
+        });
+        toast.appendChild(btn);
+      }
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('is-visible'));
+
+      const duration = action ? 6000 : 3400;
+      setTimeout(() => {
+        toast.classList.remove('is-visible');
+        setTimeout(() => toast.remove(), 240);
+      }, duration);
+    }
+
+    function openFilePicker() {
+      const fileInput = document.getElementById('book-file-input');
+      if (!fileInput) return;
+      try {
+        if (typeof fileInput.showPicker === 'function') {
+          fileInput.showPicker();
+        } else {
+          fileInput.click();
+        }
+      } catch {
+        fileInput.click();
+      }
+    }
+
+    function bindEvents() {
+      // Navegación
+      document.getElementById('btn-brand-home').addEventListener('click', () => navigateTo('home'));
+      document.getElementById('nav-home').addEventListener('click', () => {
+        if (state.currentView === 'home') {
+          openFilePicker();
+        } else {
+          navigateTo('home');
+        }
+      });
+      document.getElementById('nav-library').addEventListener('click', () => navigateTo('library'));
+      document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
+
+      // Banner continuar
+      document.getElementById('btn-continue-karaoke').addEventListener('click', () => {
+        const id = document.getElementById('continue-reading-banner').dataset.bookId;
+        if (id) openKaraokeReader(id);
+      });
+      document.getElementById('btn-continue-reader').addEventListener('click', () => {
+        const id = document.getElementById('continue-reading-banner').dataset.bookId;
+        if (id) openFullBookViewer(id);
+      });
+
+      // Carga de archivos y Drag & Drop sin parpadeo
+      const fileInput = document.getElementById('book-file-input');
+      const dropZone = document.getElementById('drop-zone');
+      let dragDepth = 0;
+
+      fileInput.addEventListener('change', async (e) => {
+        const selected = e.target.files ? Array.from(e.target.files) : [];
+        e.target.value = '';
+        for (const f of selected) {
+          await handleFileUpload(f);
+        }
+      });
+
+      dropZone.addEventListener('keydown', (e) => {
+        if (e.code === 'Enter' || e.code === 'Space') {
+          e.preventDefault();
+          openFilePicker();
+        }
+      });
+
+      dropZone.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragDepth++;
+        dropZone.classList.add('is-dragover');
+      });
+      dropZone.addEventListener('dragover', (e) => e.preventDefault());
+      dropZone.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) dropZone.classList.remove('is-dragover');
+      });
+      dropZone.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dropZone.classList.remove('is-dragover');
+        const dropped = e.dataTransfer && e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+        for (const f of dropped) {
+          await handleFileUpload(f);
+        }
+      });
+
+      // Formulario de pegado directo
+      const contentInput = document.getElementById('custom-content');
+      const liveCountEl = document.getElementById('paste-live-count');
+      contentInput.addEventListener('input', () => {
+        const words = contentInput.value.trim().split(/\s+/).filter(Boolean).length;
+        const estPages = words > 0 ? Math.max(1, Math.ceil(words / WORDS_PER_PAGE)) : 0;
+        liveCountEl.textContent = `${words.toLocaleString('es-ES')} palabras · ${estPages} ${estPages === 1 ? 'página est.' : 'páginas est.'}`;
+      });
+
+      document.getElementById('paste-book-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const titleInput = document.getElementById('custom-title');
+        const content = contentInput.value.trim();
+        if (!content) {
+          showToast('Escribe o pega algún texto antes de guardar.', 'warning');
+          contentInput.focus();
+          return;
+        }
+        await addBookToLibrary({
+          title: titleInput.value.trim() || 'Texto sin título',
+          format: 'TXT',
+          pages: paginatePlainText(content)
+        });
+        titleInput.value = '';
+        contentInput.value = '';
+        liveCountEl.textContent = '0 palabras · 0 páginas est.';
+      });
+
+      document.getElementById('btn-load-demo-home').addEventListener('click', () => createSampleBook(true));
+      document.getElementById('btn-empty-demo').addEventListener('click', () => createSampleBook(true));
+
+      // Respaldo y filtros biblioteca
+      document.getElementById('btn-export-backup').addEventListener('click', exportLibraryBackup);
+      document.getElementById('import-backup-input').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          importLibraryBackup(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      document.getElementById('library-search').addEventListener('input', (e) => {
+        state.libraryQuery = e.target.value;
+        renderBooksGrid();
+      });
+
+      document.querySelectorAll('.filter-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.libraryFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('is-active', b === btn));
+          renderBooksGrid();
+        });
+      });
+
+      // Controles Karaoke
+      document.getElementById('btn-karaoke-back').addEventListener('click', () => navigateTo('library'));
+      document.getElementById('btn-karaoke-to-reader').addEventListener('click', () => {
+        if (state.activeBookId) openFullBookViewer(state.activeBookId);
+      });
+      document.getElementById('btn-karaoke-popup').addEventListener('click', openKaraokePopup);
+      document.getElementById('btn-focus-mode').addEventListener('click', () => setFocusMode(true));
+      document.getElementById('btn-exit-focus').addEventListener('click', () => setFocusMode(false));
+      document.getElementById('rsvp-stage').addEventListener('click', toggleKaraokePlay);
+      document.getElementById('btn-play-pause').addEventListener('click', toggleKaraokePlay);
+      document.getElementById('btn-karaoke-restart').addEventListener('click', restartKaraoke);
+      document.getElementById('btn-step-back').addEventListener('click', () => stepWord(-15));
+      document.getElementById('btn-step-fwd').addEventListener('click', () => stepWord(15));
+      document.getElementById('btn-step-prev-para').addEventListener('click', () => stepParagraph(-1));
+      document.getElementById('btn-step-next-para').addEventListener('click', () => stepParagraph(1));
+
+      document.getElementById('speed-slider').addEventListener('input', (e) => setSpeed(parseInt(e.target.value, 10)));
+      document.querySelectorAll('#speed-presets .chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setSpeed(parseInt(btn.dataset.wpm, 10)));
+      });
+
+      domScrubber.addEventListener('input', (e) => {
+        state.karaoke.currentWordIdx = parseInt(e.target.value, 10);
+        syncBookStateFromKaraoke(false);
+        renderCurrentKaraokeWord();
+      });
+
+      document.querySelectorAll('#chunk-selector button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.prefs.chunkSize = parseInt(btn.dataset.chunk, 10);
+          Storage.savePrefs(state.prefs);
+          setSegmentedActive('chunk-selector', 'chunk', btn.dataset.chunk);
+          renderCurrentKaraokeWord();
+        });
+      });
+
+      document.querySelectorAll('#smart-pause-selector button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.prefs.smartPause = btn.dataset.smart === '1';
+          Storage.savePrefs(state.prefs);
+          setSegmentedActive('smart-pause-selector', 'smart', btn.dataset.smart);
+        });
+      });
+
+      document.querySelectorAll('#context-selector button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.prefs.showContext = btn.dataset.ctx === '1';
+          Storage.savePrefs(state.prefs);
+          setSegmentedActive('context-selector', 'ctx', btn.dataset.ctx);
+          domContextLine.classList.toggle('hidden', !state.prefs.showContext);
+          if (state.prefs.showContext) renderCurrentKaraokeWord();
+        });
+      });
+
+      document.querySelectorAll('#karaoke-size-selector button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.prefs.karaokeSize = btn.dataset.ksize;
+          Storage.savePrefs(state.prefs);
+          setSegmentedActive('karaoke-size-selector', 'ksize', btn.dataset.ksize);
+          applyKaraokeFontSize();
+        });
+      });
+
+      // Controles Visor Editorial
+      document.getElementById('btn-reader-back').addEventListener('click', () => navigateTo('library'));
+      document.getElementById('btn-reader-to-karaoke').addEventListener('click', () => {
+        if (state.activeBookId) openKaraokeReader(state.activeBookId);
+      });
+      document.getElementById('btn-prev-page').addEventListener('click', () => changeReaderPage(-1));
+      document.getElementById('btn-next-page').addEventListener('click', () => changeReaderPage(1));
+      document.getElementById('reader-page-select').addEventListener('change', (e) => {
+        state.reader.currentPageIdx = parseInt(e.target.value, 10);
+        renderReaderPage(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.getElementById('btn-mark-complete').addEventListener('click', () => {
+        const book = state.books.find((b) => b.id === state.activeBookId);
+        if (!book) return;
+        book.completed = true;
+        book.currentPage = book.totalPages;
+        book.currentWordIdx = Math.max(0, book.totalWords - 1);
+        flushBookSave(book);
+        renderReaderPage(false);
+        showToast('¡Libro marcado como 100% completado!', 'success');
+      });
+
+      document.getElementById('btn-font-dec').addEventListener('click', () => {
+        state.prefs.readerFontSize = Math.max(14, state.prefs.readerFontSize - 2);
+        Storage.savePrefs(state.prefs);
+        applyReaderAppearance();
+      });
+      document.getElementById('btn-font-inc').addEventListener('click', () => {
+        state.prefs.readerFontSize = Math.min(28, state.prefs.readerFontSize + 2);
+        Storage.savePrefs(state.prefs);
+        applyReaderAppearance();
+      });
+      document.querySelectorAll('.tone-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          state.prefs.readerTone = dot.dataset.tone;
+          Storage.savePrefs(state.prefs);
+          applyReaderAppearance();
+        });
+      });
+
+      // Atajos de teclado globales (respetando campos de entrada)
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+          return;
+        }
+
+        if (state.currentView === 'karaoke') {
+          if (e.code === 'Space') { e.preventDefault(); toggleKaraokePlay(); }
+          else if (e.code === 'ArrowLeft') { e.preventDefault(); stepWord(-15); }
+          else if (e.code === 'ArrowRight') { e.preventDefault(); stepWord(15); }
+          else if (e.code === 'ArrowUp') { e.preventDefault(); setSpeed(state.prefs.wpm + 20); }
+          else if (e.code === 'ArrowDown') { e.preventDefault(); setSpeed(state.prefs.wpm - 20); }
+          else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); restartKaraoke(); }
+          else if (e.key === 'f' || e.key === 'F') {
+            e.preventDefault();
+            setFocusMode(!document.body.classList.contains('focus-mode'));
+          } else if (e.code === 'Escape' && document.body.classList.contains('focus-mode')) {
+            setFocusMode(false);
+          }
+        } else if (state.currentView === 'reader') {
+          if (e.code === 'ArrowLeft') { e.preventDefault(); changeReaderPage(-1); }
+          else if (e.code === 'ArrowRight') { e.preventDefault(); changeReaderPage(1); }
+        }
+      });
+
+      // Guardar progreso de forma segura al salir o cambiar de pestaña
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.currentView === 'karaoke') {
+          stopKaraoke();
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        const book = state.books.find((b) => b.id === state.activeBookId);
+        if (book) flushBookSave(book);
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && document.body.classList.contains('focus-mode')) {
+          document.body.classList.remove('focus-mode');
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  })();
+  </script>
+</body>
+</html>
